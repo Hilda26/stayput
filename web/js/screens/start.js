@@ -13,7 +13,7 @@ function steps(app) {
   return [
     {
       title: "Connect your wallet",
-      text: "Freighter, set to Testnet. It signs everything; the app never sees your key.",
+      text: "Freighter (now called Varial), set to Testnet. It signs everything; the app never sees your key.",
       done: Boolean(data),
       label: "Connect wallet",
       run: () => app.connect(),
@@ -51,7 +51,7 @@ function steps(app) {
 
 export function connectPrompt(app) {
   return panel("Connect your wallet",
-    h("p", {}, "You need Freighter, set to Testnet. It signs everything; the app never sees your key."),
+    h("p", {}, "You need Freighter (now called Varial), set to Testnet. It signs everything; the app never sees your key."),
     button("Connect wallet", () => app.connect()));
 }
 

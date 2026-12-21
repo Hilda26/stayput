@@ -10,15 +10,18 @@ Holders of regulated tokenized funds who need cash for a while but want to keep
 holding the fund, and lenders who want to know how they get repaid before they
 lend.
 
-## Run it
+## How to run
 
-You need Node 22.12 or newer and the [Freighter](https://freighter.app) wallet
-set to **Testnet**.
+You need Node 22.12 or newer, an internet connection, and the
+[Freighter](https://varialwallet.com) browser wallet (now called Varial) set to
+**Testnet**.
 
 ```sh
-npm install
-npm start
+npm install && npm start
 ```
+
+No environment variables or keys are needed: the contracts are already deployed
+on testnet. (`PORT` changes the port from 5173.)
 
 Open http://localhost:5173 and connect your wallet. The app walks you through
 the rest: free test XLM, your Stayput account, and 1,000 test fund tokens. Then:
@@ -54,8 +57,18 @@ and funded before the loan exists.
 | [`loan_desk`](contracts/loan_desk/src/lib.rs) | Offers, bids, loans, repayment and settlement. No admin and no upgrade function. |
 | [`test_fund`](contracts/test_fund/src/lib.rs) | Stands in for a fund company on testnet: admits holders, issues TBILL, and can freeze or take back. |
 
-The deployed contract addresses are in [`web/config.json`](web/config.json) and
-on the app's **Records** screen.
+Deployed on Stellar testnet, and used by the app:
+
+| Contract | ID |
+| --- | --- |
+| Loan desk | [`CBSKPP2SFWYYYATLAWTWYQD5NQ6DBDDAW6M2RKX5QWBJHR7KVSV56CRW`](https://stellar.expert/explorer/testnet/contract/CBSKPP2SFWYYYATLAWTWYQD5NQ6DBDDAW6M2RKX5QWBJHR7KVSV56CRW) |
+| Test fund | [`CCAIRNUK5PUAHFAVFP7UL5LHVBHXWPQ4LLWDW7BRPFXQ5NE5D2ATOPOI`](https://stellar.expert/explorer/testnet/contract/CCAIRNUK5PUAHFAVFP7UL5LHVBHXWPQ4LLWDW7BRPFXQ5NE5D2ATOPOI) |
+| TBILL (test fund asset) | [`CCNFJLCFOACSQV6NASZTUHAY3MSHEPYZU5EZ57DUFH7P552RNJ2MJV64`](https://stellar.expert/explorer/testnet/contract/CCNFJLCFOACSQV6NASZTUHAY3MSHEPYZU5EZ57DUFH7P552RNJ2MJV64) |
+| USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+Each borrower also gets their own `lien_account` contract, shown on the app's
+**Records** screen. Transaction hashes for loans, refused attacks, default and
+clawback are in [`docs/testnet-run.md`](docs/testnet-run.md).
 
 The app is plain JavaScript with no build step. It reads offers, bids and loans
 straight from the ledger, and the user's wallet signs every transaction and
@@ -79,8 +92,10 @@ a local `.env` file, which is not committed.
 npm run testnet-check
 ```
 
-Runs complete loans and the attacks against testnet and records the transaction
-hashes in [`docs/testnet-run.md`](docs/testnet-run.md).
+Runs complete loans, the attacks, a default, a buyer who tries to back out and a
+clawback on testnet, using its own throwaway contracts and test assets, and
+rewrites [`docs/testnet-run.md`](docs/testnet-run.md) with the hashes. It takes a
+few minutes.
 
 To build and test the contracts:
 
@@ -102,6 +117,9 @@ source, committed so deploying does not need a Rust toolchain.
   somebody to borrow from.
 - **No legal layer.** Whether a given fund issuer accepts this arrangement is a
   question for that issuer.
+- **The Fund company screen** (freeze and take back) appears only for the wallet
+  that deployed the market, so on our market you will not see it. Freeze and
+  clawback are covered by the contract tests and `npm run testnet-check`.
 
 ## Limits
 
@@ -114,3 +132,7 @@ source, committed so deploying does not need a Rust toolchain.
 - The lock only works for accounts the desk created, so a holder moves fund
   tokens into one first.
 - Not audited. Do not use it with real money.
+
+## Licence
+
+[MIT](LICENSE).

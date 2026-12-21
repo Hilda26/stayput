@@ -20,7 +20,7 @@ export async function connectWallet({ ask }) {
   const present = await freighter()?.isConnected();
   if (!present?.isConnected) {
     if (!ask) return null;
-    throw new WalletError("Freighter was not found. Install it from freighter.app, then reload.");
+    throw new WalletError("Freighter (now called Varial) was not found. Install it from varialwallet.com, then reload.");
   }
   if (!ask && !(await freighter().isAllowed()).isAllowed) return null;
   const { address } = answer(ask ? await freighter().requestAccess() : await freighter().getAddress());
