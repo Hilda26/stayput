@@ -39,17 +39,22 @@ impl TestFund {
         env.storage().instance().set(&Key::Token, &token);
     }
 
-    /// Approves `who` to hold the fund and issues the grant the first time.
-    /// A classic account needs its trustline first.
-    pub fn join(env: Env, who: Address) -> Result<(), Error> {
+    /// Approves `who` to hold the fund. A classic account needs its trustline
+    /// first.
+    pub fn admit(env: Env, who: Address) -> Result<(), Error> {
         if env.storage().persistent().has(&Key::Frozen(who.clone())) {
             return Err(Error::Frozen);
         }
-        let asset = asset(&env);
-        asset.set_authorized(&who, &true);
+        asset(&env).set_authorized(&who, &true);
+        Ok(())
+    }
+
+    /// Admits `who` and issues the test grant, once per account.
+    pub fn join(env: Env, who: Address) -> Result<(), Error> {
+        Self::admit(env.clone(), who.clone())?;
         let joined = Key::Joined(who.clone());
         if !env.storage().persistent().has(&joined) {
-            asset.mint(&who, &GRANT);
+            asset(&env).mint(&who, &GRANT);
             keep(&env, &joined);
         }
         Ok(())

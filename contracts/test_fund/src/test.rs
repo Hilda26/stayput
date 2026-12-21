@@ -65,3 +65,12 @@ fn nobody_else_can_act_as_the_manager() {
     assert!(fund.try_clawback(&who, &1).is_err());
     assert!(fund.try_set_manager(&who).is_err());
 }
+
+#[test]
+fn admitting_issues_nothing() {
+    let (env, fund, token) = setup();
+    let who = Address::generate(&env);
+    fund.admit(&who);
+    assert!(StellarAssetClient::new(&env, &token).authorized(&who));
+    assert_eq!(TokenClient::new(&env, &token).balance(&who), 0);
+}
