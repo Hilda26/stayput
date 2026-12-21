@@ -3,7 +3,7 @@
 import { hash } from "@stellar/stellar-sdk";
 import { h, explorer, number } from "../dom.js";
 import * as market from "../market.js";
-import { button, line, seal } from "../ui.js";
+import { button, line, panel, seal } from "../ui.js";
 
 const clock = (due) => {
   const left = Math.max(0, Math.round(due - Date.now() / 1000));
@@ -61,3 +61,8 @@ function ticket(app, loan) {
 }
 
 export const tickets = (app, list) => h("ul", { class: "tickets" }, list.map((loan) => ticket(app, loan)));
+
+/** Shown only when the desk is holding cash it could not deliver. */
+export const owed = (app) => app.data.owed.map((o) => panel("The desk is holding cash for you",
+  h("p", {}, `${number(o.amount)} USDC could not be delivered at the time.`),
+  button("Collect it", () => app.run("Collecting…", () => market.claim(o.who)))));

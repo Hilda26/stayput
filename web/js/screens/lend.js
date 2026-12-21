@@ -1,8 +1,9 @@
 import { h, duration, number } from "../dom.js";
 import * as market from "../market.js";
 import { button, choice, empty, field, figure, headline, panel } from "../ui.js";
+import { PRINCIPAL, WEEK_LOAN } from "/shared/prices.mjs";
 import { connectPrompt, isConnected } from "./start.js";
-import { tickets } from "./tickets.js";
+import { owed, tickets } from "./tickets.js";
 
 const TERMS = [[7 * 86_400, "7 days"], [86_400, "1 day"], [3600, "1 hour"], [120, "2 minutes"]];
 
@@ -11,8 +12,8 @@ export function lend(app) {
   if (!isConnected(app)) return h("div", { class: "screen" }, top, connectPrompt(app));
 
   const { data } = app;
-  const principal = field("You lend", 800, { unit: "USDC" });
-  const repayment = field("You get back", 820, { unit: "USDC" });
+  const principal = field("You lend", PRINCIPAL, { unit: "USDC" });
+  const repayment = field("You get back", WEEK_LOAN.repayment, { unit: "USDC" });
   const term = choice("For", TERMS);
 
   const post = () => {
@@ -28,6 +29,7 @@ export function lend(app) {
   const funded = data.loans.filter((l) => l.lent);
   return h("div", { class: "screen" },
     top,
+    owed(app),
     h("div", { class: "figures" }, figure(data.wallet.cash, "USDC in your wallet", "blue")),
     h("div", { class: "row" },
       button("Get 1,000 test USDC", () => app.run("Swapping test XLM for USDC…", () => market.getCash(1000)), "ghost")),

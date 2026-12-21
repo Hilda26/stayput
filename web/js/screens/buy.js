@@ -1,8 +1,10 @@
 import { h, duration, number } from "../dom.js";
 import * as market from "../market.js";
 import { button, choice, empty, field, figure, headline, panel } from "../ui.js";
+import { LOWEST_PRICE } from "../terms.js";
+import { BID, COLLATERAL, WEEK_LOAN } from "/shared/prices.mjs";
 import { connectPrompt, isConnected } from "./start.js";
-import { tickets } from "./tickets.js";
+import { owed, tickets } from "./tickets.js";
 
 const TERMS = [[7 * 86_400, "7 days"], [86_400, "1 day"], [3600, "1 hour"]];
 
@@ -13,14 +15,17 @@ function bidForm(app) {
       h("p", {}, "A buyer must be allowed to hold the tokens before bidding for them. Your wallet will ask you to approve."),
       button("Admit my wallet", () => app.run("Joining the test fund…", market.admitWallet)));
   }
-  const quantity = field("You will buy", 800, { unit: "TBILL" });
-  const cash = field("For", 900, { unit: "USDC" });
-  const fee = field("Your fee for waiting", 5, { min: 0, unit: "USDC" });
+  const quantity = field("You will buy", COLLATERAL, { unit: "TBILL" });
+  const cash = field("For", BID, { unit: "USDC" });
+  const fee = field("Your fee for waiting", WEEK_LOAN.fee, { min: 0, unit: "USDC" });
   const term = choice("Longest loan you will stand behind", TERMS);
 
   const post = () => {
     const [q, c, f] = [quantity.read(), cash.read(), fee.read()];
     if (q === null || c === null || f === null) return;
+    if (c < q * LOWEST_PRICE) {
+      return cash.fail(`Borrowers are only matched with bids of ${LOWEST_PRICE} USDC or more per TBILL.`);
+    }
     if (c > data.wallet.cash) return cash.fail(`Your wallet has ${number(data.wallet.cash)} USDC.`);
     app.run("Locking your cash…", () => market.postBid(q, c, f, term.read()));
   };
@@ -37,6 +42,7 @@ export function buy(app) {
   const backed = data.loans.filter((l) => l.backed);
   return h("div", { class: "screen" },
     top,
+    owed(app),
     h("div", { class: "figures" },
       figure(data.wallet.cash, "USDC in your wallet", "blue"),
       figure(data.wallet.bill, "TBILL in your wallet")),

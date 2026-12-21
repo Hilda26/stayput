@@ -29,7 +29,13 @@ const types = {
 };
 
 createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  let path;
+  try {
+    path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  } catch {
+    response.writeHead(400).end("Bad request");
+    return;
+  }
   const [prefix, folder] = mounts.find(([p]) => path.startsWith(p));
   const base = join(root, folder);
   const file = normalize(join(base, path.slice(prefix.length) || "index.html"));

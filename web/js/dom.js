@@ -10,7 +10,7 @@ export function h(tag, attributes = {}, ...children) {
   return element;
 }
 
-export const number = (n) => n.toLocaleString("en-US");
+export const number = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 export const duration = (seconds) => {
   const [size, unit] = [[86_400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]]

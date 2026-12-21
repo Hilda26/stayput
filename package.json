@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "test": "node --test",
     "build": "node scripts/build-site.mjs",
     "deploy": "node scripts/deploy.mjs",
     "seed": "node scripts/seed.mjs",

@@ -2,32 +2,16 @@
 // wallet. Only a history of the user's transactions is kept in the browser.
 import { Asset, Keypair, Operation, scValToNative } from "@stellar/stellar-sdk";
 import {
-  UNIT, addr, authorise, bool, buyWithXlm, bytes, call, classic, contractCodes, fund,
+  addr, authorise, bool, buyWithXlm, bytes, call, classic, contractCodes, fund,
   horizonAccount, i128, read, refusalCodes, registerOwner, replay, server, submit,
   trustline, u32, u64,
 } from "/shared/stellar.mjs";
 import { ACCOUNT_SALT, accountAddress, exists, readDesk } from "./chain.js";
+import { reason } from "./reasons.js";
+import { fits, fromStroops, shortfall, toStroops } from "./terms.js";
 import { connectWallet, WalletError } from "./wallet.js";
 
 const STATUS = { 1: "open", 2: "repaid", 3: "settled", 4: "awaiting delivery" };
-const REASONS = {
-  1: "That token is locked for your loan.",
-  2: "This account never lets anyone else spend for it.",
-  5: "Only tokens above the locked amount can leave.",
-  10: "The account does not hold enough.",
-  11: "The fund company has not approved that account.",
-  13: "That wallet is not set up to hold this token yet.",
-  105: "The buyer's cash does not cover the repayment.",
-  106: "The buyer will not stand behind a loan that long.",
-  107: "The buyer's fee is larger than the loan.",
-  108: "These tokens already back a loan.",
-  109: "The fund company has not approved that account.",
-  110: "This loan is not overdue yet.",
-  111: "This loan is already closed.",
-  112: "The fund company has frozen this account, so the sale waits.",
-  201: "The fund company has frozen this account.",
-};
-const reason = (codes) => REASONS[codes[0]] ?? "The network refused it.";
 
 export let config;
 let wallet = null;
@@ -101,10 +85,10 @@ async function classicAct(label, run) {
 
 // ------------------------------------------------------------------- reading
 
-const whole = (n) => Number(n / UNIT);
+const units = fromStroops;
 const reader = { publicKey: () => config.operator };
 const view = (contract, fn, args) => read(contract, fn, args, reader);
-const balance = async (token, who) => whole(await view(token, "balance", [addr(who)]));
+const balance = async (token, who) => units(await view(token, "balance", [addr(who)]));
 const billAsset = () => new Asset(config.bill.code, config.bill.issuer);
 
 async function walletState() {
@@ -113,8 +97,8 @@ async function walletState() {
   const bill = trustline(horizon, config.bill);
   return {
     funded: Boolean(horizon),
-    cash: Math.floor(Number(cash?.balance ?? 0)),
-    bill: Math.floor(Number(bill?.balance ?? 0)),
+    cash: Number(cash?.balance ?? 0),
+    bill: Number(bill?.balance ?? 0),
     admitted: Boolean(bill?.is_authorized),
   };
 }
@@ -124,18 +108,22 @@ async function accountState() {
   const [bill, cash, locked, admitted] = await Promise.all([
     balance(config.bill.contract, account),
     balance(config.cash.contract, account),
-    view(account, "lien", [addr(config.bill.contract)]).then(whole),
+    view(account, "lien", [addr(config.bill.contract)]).then(units),
     view(config.bill.contract, "authorized", [addr(account)]),
   ]);
   return { open: true, bill, cash, locked, admitted };
 }
 
+/** Cash the desk could not deliver and is holding for the wallet or account. */
+const owedTo = async (who) => ({ who, amount: units(await view(config.desk, "owed", [addr(who)])) });
+
 export async function snapshot() {
-  const [mine, held, market, manager] = await Promise.all([
+  const [mine, held, market, manager, owed] = await Promise.all([
     walletState(),
     accountState(),
     readDesk(config.desk),
     view(config.testFund, "manager", []),
+    Promise.all([owedTo(me), owedTo(account)]),
   ]);
   const token = config.bill.contract;
   return {
@@ -144,21 +132,22 @@ export async function snapshot() {
     wallet: mine,
     account: held,
     manager: manager === me,
+    owed: owed.filter((o) => o.amount > 0),
     held: saved.held && saved.held.until > Date.now() ? saved.held : null,
     offers: market.Offer.filter((o) => o.token === token).map((o) => ({
       id: o.id, mine: o.lender === me,
-      principal: whole(o.principal), repayment: whole(o.repayment), term: Number(o.term),
+      principal: units(o.principal), repayment: units(o.repayment), term: Number(o.term),
     })),
     bids: market.Bid.filter((b) => b.token === token).map((b) => ({
       id: b.id, mine: b.bidder === me,
-      quantity: whole(b.quantity), cash: whole(b.cash), fee: whole(b.fee), maxTerm: Number(b.max_term),
+      quantity: units(b.quantity), cash: units(b.cash), fee: units(b.fee), maxTerm: Number(b.max_term),
     })),
     loans: market.Loan.filter((l) => l.token === token).map((l) => ({
       id: l.id,
       borrowed: l.borrower === account,
       lent: l.lender === me,
       backed: l.bidder === me,
-      quantity: whole(l.quantity), repayment: whole(l.repayment), cash: whole(l.cash),
+      quantity: units(l.quantity), repayment: units(l.repayment), cash: units(l.cash),
       due: Number(l.due), status: STATUS[l.status], tx: saved.loanTx[l.id] ?? null,
     })).filter((l) => l.borrowed || l.lent || l.backed).reverse(),
   };
@@ -166,7 +155,7 @@ export async function snapshot() {
 
 // ------------------------------------------------------------- getting ready
 
-const amount = (n) => i128(BigInt(n) * UNIT);
+const amount = (n) => i128(toStroops(n));
 
 export async function fundWallet() {
   await fund({ publicKey: () => me });
@@ -216,22 +205,26 @@ export const takeOut = (n) => act(`Move ${n} TBILL to your wallet`, withdrawCall
 export const moveIn = (n) => act(`Move ${n} TBILL into your account`,
   transferCall(config.bill.contract, me, account, n));
 
+/** A wallet that has never held USDC needs a trustline before it can receive it. */
+async function canReceiveCash() {
+  if (trustline(await horizonAccount(me), config.cash)) return;
+  await classicAct("Your wallet can receive USDC", () => classic(wallet,
+    Operation.changeTrust({ asset: new Asset(config.cash.code, config.cash.issuer) })));
+}
+
 export async function cashOut(n) {
-  // A wallet that has never held USDC needs a trustline before it can receive it.
-  if (!trustline(await horizonAccount(me), config.cash)) {
-    await classicAct("Your wallet can receive USDC", () => classic(wallet,
-      Operation.changeTrust({ asset: new Asset(config.cash.code, config.cash.issuer) })));
-  }
+  await canReceiveCash();
   return act(`Move ${n} USDC to your wallet`, withdrawCall(config.cash.contract, n));
 }
 
 export async function repay(loan) {
   const inAccount = await balance(config.cash.contract, account);
-  const short = loan.repayment - inAccount;
+  const short = shortfall(loan.repayment, inAccount);
   if (short > 0) {
     const inWallet = (await walletState()).cash;
     if (inWallet < short) {
-      return refusedResult(`You need ${short - inWallet} more USDC in your wallet first.`);
+      const missing = shortfall(short, inWallet).toFixed(2);
+      return refusedResult(`You need ${missing} more USDC in your wallet first.`);
     }
     const topUp = await act(`Move ${short} USDC into your account`,
       transferCall(config.cash.contract, me, account, short));
@@ -242,6 +235,10 @@ export async function repay(loan) {
 
 const loanCall = (fn, id) => call(config.desk, fn, [u64(BigInt(id))]);
 export const settle = (id) => act(`Loan ${id} settled`, loanCall("settle", id));
+export async function claim(who) {
+  if (who === me) await canReceiveCash();
+  return act("Cash collected from the desk", call(config.desk, "claim", [addr(who)]));
+}
 export const collect = (id) => act(`Delivery from loan ${id}`, loanCall("collect", id));
 
 // ------------------------------------------------------- lending and buying
@@ -287,9 +284,10 @@ export async function attack(kind, data) {
       withdrawCall(bill, data.account.bill - data.account.locked + 1));
   }
   if (kind === "twice") {
-    const offer = data.offers[0];
-    const bid = data.bids.find((b) => offer && b.cash >= offer.repayment && b.maxTerm >= offer.term);
-    if (!bid) return refusedResult("There is no offer left to try this with. Post one on Lend.");
+    // Any pair the desk would otherwise accept, so the lock is what refuses it.
+    const offer = data.offers.find((o) => data.bids.some((b) => fits(o, b)));
+    if (!offer) return refusedResult("There is no offer left to try this with. Post one on Lend.");
+    const bid = data.bids.find((b) => fits(offer, b));
     return borrow(offer.id, bid.id, "Attack: borrow on the same tokens twice");
   }
   if (kind === "old") {

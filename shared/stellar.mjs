@@ -132,6 +132,30 @@ const walletReadable = (entry, credentials) => new xdr.SorobanAuthorizationEntry
   credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(credentials),
 });
 
+// The loan desk numbers offers, bids and loans in order, so the ledger entry a new
+// one is written to is only settled when the transaction runs. If somebody else's
+// lands first, the number moves past what was simulated and the transaction fails
+// on chain. So it also reserves the next few numbers.
+const NUMBERED = ["Offer", "Bid", "Loan"];
+export const SPARE_NUMBERS = 10n;
+
+export function spareKeys(readWrite, newId) {
+  if (typeof newId !== "bigint") return [];
+  for (const key of readWrite) {
+    if (key.type !== "contractData") continue;
+    const { contract, key: name, durability } = key.contractData;
+    const parts = name.type === "scvVec" ? scValToNative(name) : [];
+    if (!NUMBERED.includes(parts[0]) || parts[1] !== newId) continue;
+    return Array.from({ length: Number(SPARE_NUMBERS) }, (_, i) =>
+      xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+        contract,
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(parts[0]), u64(newId + BigInt(i + 1))]),
+        durability,
+      })));
+  }
+  return [];
+}
+
 /**
  * Simulates, signs every authorisation entry, simulates again with the
  * signatures enforced, and returns the assembled transaction, not yet signed
@@ -158,6 +182,8 @@ export async function authorise(makeOp, source, timeout = 300) {
   const tx = await build(source, makeOp(auth), timeout);
   const second = await retry(() => server.simulateTransaction(tx, undefined, auth.length ? "enforce" : undefined));
   if (rpc.Api.isSimulationError(second)) return { refused: second.error, events: second.events };
+  const newId = second.result?.retval && scValToNative(second.result.retval);
+  second.transactionData.appendFootprint([], spareKeys(second.transactionData.getReadWrite(), newId));
   addMargin(second.transactionData);
   return { tx: rpc.assembleTransaction(tx, second).build() };
 }

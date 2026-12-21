@@ -1,23 +1,11 @@
 import { h, duration, number } from "../dom.js";
 import * as market from "../market.js";
+import { bidFor, choices, costOf, receives, yearlyRate } from "../terms.js";
 import { button, empty, figure, headline, line, panel } from "../ui.js";
 import { checklist, isReady } from "./start.js";
+import { owed } from "./tickets.js";
 
 let chosen = null;
-
-/** The first bid that can stand behind an offer. */
-const bidFor = (offer, bids) =>
-  bids.find((b) => b.cash >= offer.repayment && b.maxTerm >= offer.term && b.fee < offer.principal);
-
-/** Offers a borrower can take now, without repeats of the same terms. */
-function choices(data) {
-  const seen = new Map();
-  for (const offer of data.offers) {
-    const key = `${offer.term}/${offer.principal}/${offer.repayment}`;
-    if (!seen.has(key) && bidFor(offer, data.bids)) seen.set(key, offer);
-  }
-  return [...seen.values()].sort((a, b) => b.term - a.term);
-}
 
 function ticket(app) {
   const { data } = app;
@@ -28,19 +16,24 @@ function ticket(app) {
         button("See my loan", () => app.go("loans")),
         button("Try to break it", () => app.go("break"), "ghost")));
   }
-  const open = choices(data);
+  const held = data.account.bill;
+  const open = choices(data.offers, data.bids, held);
   if (!open.length) {
+    const [bigger] = choices(data.offers, data.bids);
+    if (bigger) {
+      const needed = bidFor(bigger, data.bids).quantity;
+      return panel("Not enough fund tokens",
+        h("p", {}, `A loan on offer locks ${number(needed)} TBILL and your account holds ${number(held)}.`));
+    }
     return panel("No money on offer right now",
       empty("Each loan uses up one offer and one buyer's bid. You can post your own, or wait for more.",
         button("Lend", () => app.go("lend"), "ghost")));
   }
   const offer = open.find((o) => o.id === chosen) ?? open[0];
-  const bid = bidFor(offer, data.bids);
-  const gets = offer.principal - bid.fee;
-  if (data.account.bill < bid.quantity) {
-    return panel("Not enough fund tokens",
-      h("p", {}, `This loan locks ${number(bid.quantity)} TBILL and your account holds ${number(data.account.bill)}.`));
-  }
+  const bid = bidFor(offer, data.bids, held);
+  const gets = receives(offer, bid);
+  // A yearly rate means little on a loan shorter than a day.
+  const yearly = offer.term >= 86_400 ? `, about ${Math.round(yearlyRate(offer, bid) * 100)}% a year` : "";
   return panel("Your loan",
     h("div", { class: "segments", role: "group", "aria-label": "Loan length" },
       open.map((o) => h("button", {
@@ -52,6 +45,7 @@ function ticket(app) {
     line("You get", `${number(gets)} USDC`),
     line("Buyer's fee, already taken out", `${number(bid.fee)} USDC`),
     line("You repay", `${number(offer.repayment)} USDC`),
+    line("This loan costs", `${number(costOf(offer, bid))} USDC${yearly}`),
     line("Locked in your account", `${number(bid.quantity)} TBILL`),
     h("p", { class: "quiet" },
       `If you do not repay in ${duration(offer.term)}, the buyer pays ${number(bid.cash)} USDC for the tokens. `
@@ -78,6 +72,7 @@ export function borrow(app) {
   const { account } = app.data;
   return h("div", { class: "screen" },
     headline("Borrow"),
+    owed(app),
     h("div", { class: "split" },
       h("div", { class: "stack" },
         app.vault.element,

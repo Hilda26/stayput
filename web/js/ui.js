@@ -19,15 +19,15 @@ export const short = (id) => `${id.slice(0, 4)}…${id.slice(-4)}`;
 
 /** A labelled number input; `read()` returns the number, or null with a message shown. */
 export function field(label, value, { min = 1, unit = "" } = {}) {
-  const input = h("input", { type: "number", value, min, step: 1, inputmode: "numeric" });
+  const input = h("input", { type: "number", value, min, step: "0.01", inputmode: "decimal" });
   const error = h("small", { class: "error" });
   input.addEventListener("input", () => (error.textContent = ""));
   return {
     element: h("label", { class: "field" }, h("span", {}, unit ? `${label} (${unit})` : label), input, error),
     read() {
       const n = Number(input.value);
-      if (Number.isInteger(n) && n >= min) return n;
-      error.textContent = `Enter a whole number, ${min} or more.`;
+      if (input.value !== "" && n >= min && Math.round(n * 100) / 100 === n) return n;
+      error.textContent = `Enter ${min} or more, with at most two decimals.`;
       return null;
     },
     fail: (message) => (error.textContent = message),

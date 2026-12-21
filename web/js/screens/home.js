@@ -25,7 +25,9 @@ export function home(app) {
         start)),
     app.vault.element,
     h("p", { class: "quiet center" },
-      isReady(app) ? "Each ball is 100 TBILL. Drag one to your wallet." : "Each ball is 100 TBILL."),
+      isReady(app)
+        ? "Each ball is $100 of the test fund (100 TBILL). Drag one to your wallet."
+        : "Each ball is $100 of the test fund (100 TBILL)."),
     how(),
   );
 }

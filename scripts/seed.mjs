@@ -15,22 +15,18 @@ import {
   UNIT, addr, buyWithXlm, call, classic, fund, horizonAccount, i128, must, passphrase,
   send, server, trustline, u64,
 } from "../shared/stellar.mjs";
+import { BID, COLLATERAL, DAY_LOAN, PRINCIPAL, WEEK_LOAN } from "../shared/prices.mjs";
 import { keyFromEnv } from "./env.mjs";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url));
 const config = JSON.parse(read("../web/config.json"));
 const bill = new Asset(config.bill.code, config.bill.issuer);
 const cash = new Asset(config.cash.code, config.cash.issuer);
-const amount = (n) => i128(BigInt(n) * UNIT);
+const amount = (n) => i128(BigInt(Math.round(n * Number(UNIT))));
 
-const PRINCIPAL = 800;
-const REPAYMENT = 820;
-const BID = 900;
-const FEE = 5;
-const COLLATERAL = 800;
-const DAY = 86_400;
-// Two minutes lets somebody watch a default happen; the rest are ordinary loans.
-const TERMS = [7 * DAY, 7 * DAY, DAY, DAY, 120, 120];
+// Two minutes lets somebody watch a default happen.
+const QUICK = { ...DAY_LOAN, term: 120 };
+const TERMS = [WEEK_LOAN, WEEK_LOAN, DAY_LOAN, DAY_LOAN, QUICK, QUICK];
 // Friendbot gives 10,000 test XLM, which buys about this much test USDC.
 const PER_HELPER = 20_000;
 const rounds = Number(process.argv[2] ?? 1);
@@ -95,12 +91,12 @@ if (!trustline(await horizonAccount(buyer.publicKey()), config.bill)) {
 }
 await must("admit the buyer", call(config.testFund, "admit", [addr(buyer)]), buyer);
 
-for (const term of Array.from({ length: rounds }, () => TERMS).flat()) {
+for (const { term, repayment, fee } of Array.from({ length: rounds }, () => TERMS).flat()) {
   await must("post offer", call(config.desk, "post_offer", [
-    addr(lender), addr(config.bill.contract), amount(PRINCIPAL), amount(REPAYMENT), u64(BigInt(term)),
+    addr(lender), addr(config.bill.contract), amount(PRINCIPAL), amount(repayment), u64(BigInt(term)),
   ]), lender);
   await must("post bid", call(config.desk, "post_bid", [
-    addr(buyer), addr(config.bill.contract), amount(COLLATERAL), amount(BID), amount(FEE), u64(BigInt(7 * DAY)),
+    addr(buyer), addr(config.bill.contract), amount(COLLATERAL), amount(BID), amount(fee), u64(BigInt(term === QUICK.term ? DAY_LOAN.term : term)),
   ]), buyer);
   console.log(`Offer and bid posted for ${term} seconds.`);
 }

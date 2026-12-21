@@ -2,14 +2,14 @@ import { h, number } from "../dom.js";
 import * as market from "../market.js";
 import { button, empty, headline, panel } from "../ui.js";
 import { connectPrompt, isConnected } from "./start.js";
-import { tickets } from "./tickets.js";
+import { owed, tickets } from "./tickets.js";
 
 /** The fee means repaying takes more USDC than the loan paid out. */
 function topUp(app, borrowed) {
   const { account, wallet } = app.data;
   const owed = borrowed.filter((l) => l.status === "open").reduce((sum, l) => sum + l.repayment, 0);
   const short = owed - account.cash - wallet.cash;
-  if (short <= 0) return null;
+  if (short < 0.005) return null;
   return panel("You need a little more to repay",
     h("p", {}, `You hold ${number(account.cash + wallet.cash)} USDC and owe ${number(owed)}. `
       + "On testnet you can swap free test XLM for the rest."),
@@ -23,6 +23,7 @@ export function loans(app) {
   const borrowed = app.data.loans.filter((l) => l.borrowed);
   return h("div", { class: "screen" },
     top,
+    owed(app),
     topUp(app, borrowed),
     borrowed.length
       ? tickets(app, borrowed)

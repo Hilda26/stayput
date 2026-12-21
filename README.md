@@ -8,9 +8,57 @@ Built on Stellar with Soroban.
 
 ## Who it is for
 
-Holders of regulated tokenized funds who need cash for a while but want to keep
-holding the fund, and lenders who want to know how they get repaid before they
-lend.
+Three people, each with a reason to be there:
+
+- **The borrower** holds a tokenized fund and needs dollars for a few days,
+  without selling: redemption is closed for the weekend or takes days, or
+  leaving the fund has a cost. (If you can redeem today for free, redeem.)
+- **The lender** has USDC and wants a fixed return, and wants to know the
+  repayment is already funded before lending.
+- **The buyer** is approved to hold the fund and would gladly buy it below its
+  value. They are paid a fee for standing ready.
+
+## A loan in numbers
+
+800 units of a fund worth $1 each. These are example prices, not market quotes.
+
+| | Puts in | Gets back after 7 days, if repaid | If not repaid |
+| --- | --- | --- | --- |
+| Borrower | locks $800 of fund | receives 719.25, repays 720.83, fund unlocked | keeps 719.25 and gets 39.17 more, gives up the fund |
+| Lender | 720 USDC | 720.83 (about 6% a year) | 720.83 |
+| Buyer | 760 USDC | 760 and a 0.75 fee (about 5% a year) | $800 of fund for 760, and the fee |
+
+The week costs the borrower 1.58, about 11% a year. Repaying leaves them better
+off than walking away, so default is for when they cannot pay.
+
+## Why this is not a lending pool
+
+A pool has to hold the collateral and let strangers seize it. Regulated funds
+are built to prevent that: the issuer approves each holder and can freeze or
+take back. [RedStone's October 2026 report](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/)
+counts $3.56B of real-world assets on Stellar and about $4.2M of it used as
+lending collateral (RedStone sells price feeds; these are its figures).
+
+| | Pool lending | Stayput |
+| --- | --- | --- |
+| Where the collateral is | In the pool | In the borrower's own account |
+| Price feed | Needed | None |
+| Default | Liquidators sell into whatever market exists | Sold to a buyer whose cash is already locked |
+| Changes to the fund's token | Often a wrapper | None: the issuer approves the borrower's account |
+| Rate | Floating | Fixed when the loan opens |
+| Price of that | Shared liquidity | A lender and a buyer both lock cash |
+
+A price feed is also something to attack. The same report describes a February
+2026 exploit on a Stellar lending pool, where a thin market's price was pushed up
+a hundredfold and over $10M was borrowed against it.
+
+## Open questions
+
+- **Will an issuer approve a Stayput account?** Stellar lets an issuer approve a
+  contract as a holder, and our test fund does. No real issuer has been asked.
+- **Will buyers lock cash for a small fee?** 1,480 USDC sits behind a 720 loan.
+  That is the price of needing no price feed.
+- **Do holders want it?** We have not yet heard from a fund holder.
 
 ## How to run
 
@@ -63,9 +111,9 @@ Deployed on Stellar testnet, and used by the app:
 
 | Contract | ID |
 | --- | --- |
-| Loan desk | [`CBSKPP2SFWYYYATLAWTWYQD5NQ6DBDDAW6M2RKX5QWBJHR7KVSV56CRW`](https://stellar.expert/explorer/testnet/contract/CBSKPP2SFWYYYATLAWTWYQD5NQ6DBDDAW6M2RKX5QWBJHR7KVSV56CRW) |
-| Test fund | [`CCAIRNUK5PUAHFAVFP7UL5LHVBHXWPQ4LLWDW7BRPFXQ5NE5D2ATOPOI`](https://stellar.expert/explorer/testnet/contract/CCAIRNUK5PUAHFAVFP7UL5LHVBHXWPQ4LLWDW7BRPFXQ5NE5D2ATOPOI) |
-| TBILL (test fund asset) | [`CCNFJLCFOACSQV6NASZTUHAY3MSHEPYZU5EZ57DUFH7P552RNJ2MJV64`](https://stellar.expert/explorer/testnet/contract/CCNFJLCFOACSQV6NASZTUHAY3MSHEPYZU5EZ57DUFH7P552RNJ2MJV64) |
+| Loan desk | [`CAHCNWUCJRPG47ANDA2N2QJ6DBXEWMXY4ICOP56TWLSUYGU2SENC2MIE`](https://stellar.expert/explorer/testnet/contract/CAHCNWUCJRPG47ANDA2N2QJ6DBXEWMXY4ICOP56TWLSUYGU2SENC2MIE) |
+| Test fund | [`CAT2A2POD2BNNZREHDO4FC6WFWQ45HSCJYAGC74HQ5NZWI4EWTGQCCS2`](https://stellar.expert/explorer/testnet/contract/CAT2A2POD2BNNZREHDO4FC6WFWQ45HSCJYAGC74HQ5NZWI4EWTGQCCS2) |
+| TBILL (test fund asset) | [`CDYFVH7M5DQJSHXEOPHKM6C2NVLETK6KAAEBUDEUEYHUO6BJ6BTL3BZ6`](https://stellar.expert/explorer/testnet/contract/CDYFVH7M5DQJSHXEOPHKM6C2NVLETK6KAAEBUDEUEYHUO6BJ6BTL3BZ6) |
 | USDC (Circle testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 Each borrower also gets their own `lien_account` contract, shown on the app's
@@ -102,6 +150,13 @@ clawback on testnet, using its own throwaway contracts and test assets, and
 rewrites [`docs/testnet-run.md`](docs/testnet-run.md) with the hashes. It takes a
 few minutes.
 
+To test the app's arithmetic, its choice of bid, its error messages and the
+local server (no network needed):
+
+```sh
+npm test
+```
+
 To build and test the contracts:
 
 ```sh
@@ -129,6 +184,17 @@ source, committed so deploying does not need a Rust toolchain.
 ## Limits
 
 - One loan per account and asset.
+- Anyone can post on the desk, so the app chooses carefully: it never picks a bid
+  paying under 0.90 per TBILL, or an offer lending under 100 USDC or under half
+  of the bid's cash
+  ([`web/js/terms.js`](web/js/terms.js)). The contracts accept any terms the
+  borrower signs.
+- The desk numbers offers, bids and loans in order. So that two people acting at
+  once do not collide, the app reserves the next ten numbers in each transaction
+  ([`shared/stellar.mjs`](shared/stellar.mjs)). Past ten in the same few seconds,
+  a transaction fails and has to be sent again. Other clients need to do the same.
+- The app reads every offer, bid and loan from the ledger. A large market would
+  need an indexer.
 - Account approvals use Soroban's original signature format, because Freighter
   does not yet sign the newer one (CAP-71) for a contract account. The newer
   one also binds the account's address into the signature.
