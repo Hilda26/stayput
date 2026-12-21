@@ -72,9 +72,9 @@ function scenery() {
   tray.position.set(-2.75, -0.2, -1.15);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.14, 24, 90), gloss({ color: "#4a578a" }));
   ring.position.copy(ZONE).setZ(-0.8);
-  const mine = caption("Your account");
+  const mine = caption("Your Stayput account");
   mine.position.set(-2.75, 2.75, 0);
-  const theirs = caption("Someone else");
+  const theirs = caption("Your wallet");
   theirs.position.set(ZONE.x, ZONE.y - 2.05, 0);
   group.add(tray, ring, mine, theirs);
   return group;
@@ -111,7 +111,7 @@ export function createVault({ onTry }) {
     tryBall(ball);
   };
   help.append(
-    h("button", { onclick: press(false) }, "Send a free token to someone else"),
+    h("button", { onclick: press(false) }, "Move free tokens to your wallet"),
     h("button", { onclick: press(true) }, "Try to move a locked token"),
   );
 
@@ -125,7 +125,7 @@ export function createVault({ onTry }) {
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.domElement.setAttribute("aria-label", "Your fund tokens. Drag one to someone else.");
+  renderer.domElement.setAttribute("aria-label", "Your fund tokens. Drag one to your wallet.");
   element.append(renderer.domElement, help);
 
   const scene = new THREE.Scene();

@@ -51,11 +51,11 @@ function svg(tag, attributes) {
   return element;
 }
 
-/** A rosette drawn from a transaction hash, so no two loan tickets look alike. */
+/** A rosette drawn from a hash, so no two loan tickets look alike. */
 export function seal(hash) {
   const bytes = (hash.match(/../g) ?? []).map((pair) => parseInt(pair, 16));
   const root = svg("svg", { viewBox: "-50 -50 100 100", class: "seal", role: "img" });
-  root.setAttribute("aria-label", "Seal drawn from this loan's transaction");
+  root.setAttribute("aria-label", "Seal of this loan");
   const colors = ["#2f7cf6", "#f5b81f", "#ffffff"];
   colors.forEach((color, ring) => {
     const petals = 5 + (bytes[ring] % 11);

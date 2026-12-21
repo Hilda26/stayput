@@ -7,29 +7,31 @@ Built on Stellar with Soroban.
 ## Who it is for
 
 Holders of regulated tokenized funds who need cash for a while but want to keep
-holding the fund, and lenders who want to be sure how they get repaid.
+holding the fund, and lenders who want to know how they get repaid before they
+lend.
 
 ## Run it
 
-Needs Node 22.12 or newer and an internet connection (it uses Stellar testnet).
+You need Node 22.12 or newer and the [Freighter](https://freighter.app) wallet
+set to **Testnet**.
 
 ```sh
 npm install
 npm start
 ```
 
-Open http://localhost:5173 and press **Create my test market**. About a minute
-later you have your own loan desk on testnet, 1,000 test fund tokens, and a
-lender and a buyer with cash down. No wallet is needed.
+Open http://localhost:5173 and connect your wallet. The app walks you through
+the rest: free test XLM, your Stayput account, and 1,000 test fund tokens. Then:
 
-Then:
+1. **Borrow.** Pick a length and take the loan. Your wallet signs it.
+2. **Try to get the locked tokens out.** Drag a yellow ball, or open **Break
+   it**: allowance, burn, over-withdraw, borrowing twice, and a signature made
+   before the loan.
+3. **Repay** on **My loans**, or take the 2-minute loan, let it run out and
+   settle it.
 
-1. Drag a ball to "Someone else". It really leaves your account.
-2. Open **Borrow** and take the loan. Eight balls turn yellow.
-3. Drag a yellow ball. The network refuses and it springs back.
-4. Open **Break it** for the other ways in: allowance, burn, over-withdraw,
-   double borrow, and a signature made before the loan.
-5. Repay on **My loans**, or take the 60-second loan and let it default.
+Everyone uses the same market. **Lend** posts your own USDC offer, and **Buy**
+posts your own standing bid; both can be taken back while nobody has used them.
 
 ## How a loan works
 
@@ -37,7 +39,7 @@ Then:
 2. A lender escrows USDC with a fixed repayment and term.
 3. The borrower opens a loan. It only opens if the bid covers the whole
    repayment. The tokens are locked inside the borrower's own smart account.
-4. On repayment the lock lifts and both escrows are returned.
+4. On repayment the lock lifts and both escrows are released.
 5. After the due time anyone can settle: the buyer's cash repays the lender,
    the rest goes to the borrower, and the buyer receives the tokens.
 
@@ -48,11 +50,37 @@ and funded before the loan exists.
 
 | Contract | What it does |
 | --- | --- |
-| [`lien_account`](contracts/lien_account/src/lib.rs) | A smart account that can lock its own tokens. While a token is locked, the owner's signature cannot authorise anything on it, and the account never grants an allowance. |
+| [`lien_account`](contracts/lien_account/src/lib.rs) | A smart account that can lock its own tokens. While a token is locked, the owner's signature cannot take it below the locked amount, and the account never grants an allowance. |
 | [`loan_desk`](contracts/loan_desk/src/lib.rs) | Offers, bids, loans, repayment and settlement. No admin and no upgrade function. |
+| [`test_fund`](contracts/test_fund/src/lib.rs) | Stands in for a fund company on testnet: admits holders, issues TBILL, and can freeze or take back. |
 
-Transaction hashes from a full testnet run, including refused attacks, are in
-[`docs/testnet-run.md`](docs/testnet-run.md). Repeat it with `npm run demo`.
+The deployed contract addresses are in [`web/config.json`](web/config.json) and
+on the app's **Records** screen.
+
+The app is plain JavaScript with no build step. It reads offers, bids and loans
+straight from the ledger, and the user's wallet signs every transaction and
+every authorisation of their account. There is no backend and no database.
+
+## Running your own market
+
+```sh
+npm run deploy
+npm run seed
+```
+
+`deploy` creates a new fund and loan desk on testnet and writes
+`web/config.json`. `seed` posts opening offers and bids; each loan uses one of
+each, so run it again when the market is empty. Both keep their testnet keys in
+a local `.env` file, which is not committed.
+
+## Checking it
+
+```sh
+npm run testnet-check
+```
+
+Runs complete loans and the attacks against testnet and records the transaction
+hashes in [`docs/testnet-run.md`](docs/testnet-run.md).
 
 To build and test the contracts:
 
@@ -61,19 +89,19 @@ stellar contract build
 cargo test
 ```
 
-The two `.wasm` files in `web/wasm/` are the ones GitHub Actions built from this
-source, committed so the app runs without a Rust toolchain.
+The `.wasm` files in `web/wasm/` are the ones GitHub Actions built from this
+source, committed so deploying does not need a Rust toolchain.
 
-## What is simulated
+## What is real and what is not
 
-- **The fund and the cash are test assets** issued by the app. TBILL is not a
-  real fund and the USDC is not Circle's.
-- **One person plays every part.** The borrower, lender, buyer and fund company
-  keys are generated in your browser and kept in its local storage. A real
-  product would have different people with their own wallets.
-- **Interest money is topped up** by a test faucet when the borrower repays.
-- **No legal layer.** Whether a given fund issuer accepts this arrangement is
-  a question for that issuer.
+- **Real:** the contracts, the wallet signatures and every transaction, on
+  Stellar testnet. The cash is Circle's testnet USDC.
+- **TBILL is a test fund of our own.** It is not a real fund, and anyone may
+  join it once. It has the same issuer controls a regulated fund would use.
+- **The opening offers and bids are posted by us**, so a new borrower has
+  somebody to borrow from.
+- **No legal layer.** Whether a given fund issuer accepts this arrangement is a
+  question for that issuer.
 
 ## Limits
 
@@ -82,4 +110,4 @@ source, committed so the app runs without a Rust toolchain.
 - If the issuer claws collateral back, that loan's lender bears the shortfall.
 - The lock only works for accounts the desk created, so a holder moves fund
   tokens into one first.
-- Not audited.
+- Not audited. Do not use it with real money.

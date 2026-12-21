@@ -1,11 +1,11 @@
 # Testnet run
 
-Run: 2026-12-21T08:05:48.010Z on Stellar testnet. TBILL and USDC are our own test
+Run: 2026-12-21T09:20:14.536Z on Stellar testnet. TBILL and USDC are our own test
 assets; TBILL has auth-required, revocable and clawback set.
 
-- Loan desk: `CDHO3XTTBB6APRSWUFWRVX5FDNS553EPB4CVVU5GLNPPOODWOVRF7EMJ`
-- TBILL: `CBTJWE6JGOH7O22A3HY6ZE2QM7O7WB43SD56B4UVLZUIL44ZUR5G6NMW`
-- USDC: `CCNAEMVCJF7OXKP5RJ5WY2YNQCH3XUTKY3HS5VPZSNA6YDKFIT2KB2XR`
+- Loan desk: `CAMJS2GYKZJCUZH55I476SBYU7OZ43X4UEXWKRFFX62WGB4KHM2RORY5`
+- TBILL: `CAALJTUN63HSOR6TYV6JYUHS6JOVFXLVVAKYKG4YQBM3SGYDGEAVQ7UH`
+- USDC: `CAI24BQVBZBTHGEEEDLSOP6ZL6ZDGGBSTVDM577R4VLMZN633U3YDQHG`
 
 Refusals are caught at simulation, so they have no transaction. The transfer signed
 before the loan is submitted on purpose, to leave a failed transaction on chain.
@@ -14,25 +14,25 @@ before the loan is submitted on purpose, to leave a failed transaction on chain.
 
 | Step | Result | Transaction or error |
 |---|---|---|
-| Loan opens: lock and payout in one transaction | PASS | [`2e4361fdea22`](https://stellar.expert/explorer/testnet/tx/2e4361fdea22bb4c5bd9a333ddceec79cee71706539b0823994afbac7a3a2c5d) |
+| Loan opens: lock and payout in one transaction | PASS | [`3e55076ce269`](https://stellar.expert/explorer/testnet/tx/3e55076ce2696344a8bc7b5a90cf1c2885de4183bc70d700815b9c3f77e4da71) |
 | Borrower got 795 USDC and still holds 1000 TBILL | PASS |  |
-| Attack: transfer signed before the loan fails on chain | PASS | [`da07430a0e64`](https://stellar.expert/explorer/testnet/tx/da07430a0e64e62bf3e962991d9c970b0d50b9f1f957dd42108403d55918e2a6) (contract error 1) |
+| Attack: transfer signed before the loan fails on chain | PASS | [`de9f25d504d9`](https://stellar.expert/explorer/testnet/tx/de9f25d504d94301956b07dbd60bf2f1fe5687b776abdf16a53bc7d4813943e4) (contract error 1) |
 | Attack: transfer the collateral | PASS | refused with contract error 1 |
 | Attack: approve an allowance | PASS | refused with contract error 2 |
 | Attack: burn the collateral | PASS | refused with contract error 1 |
 | Attack: withdraw more than the 200 free | PASS | refused with contract error 5 |
 | Attack: borrow twice against the same tokens | PASS | refused with contract error 108 |
-| Borrower repays | PASS | [`313e2d89a173`](https://stellar.expert/explorer/testnet/tx/313e2d89a1739e8dcfbd1a16b82960975220c0c0403f0f663543710bdff5ad8b) |
+| Borrower repays | PASS | [`233a8cd6c2cf`](https://stellar.expert/explorer/testnet/tx/233a8cd6c2cffa499d359aa202ba03a70cda9a37b237b8114543f64ae908ce6a) |
 | Lock lifted | PASS |  |
-| Borrower can move the collateral again | PASS | [`d444db414886`](https://stellar.expert/explorer/testnet/tx/d444db414886092d59a30a45fb66064ed1809bc666d9594cd47f8c671b900449) |
+| Borrower can move the collateral again | PASS | [`4f54e26af981`](https://stellar.expert/explorer/testnet/tx/4f54e26af981b779d847d1c348b0d18ea8979a32662b0a6b4b4588fe7b25f9bf) |
 
 ## 2. Default: one transaction settles everyone
 
 | Step | Result | Transaction or error |
 |---|---|---|
-| Loan opens with a 45 second term | PASS | [`b164f8f14e4c`](https://stellar.expert/explorer/testnet/tx/b164f8f14e4c2b879826c56cce062f14cfc2698ef8b90b2b5a4415df5719027c) |
+| Loan opens with a 45 second term | PASS | [`acc61746163a`](https://stellar.expert/explorer/testnet/tx/acc61746163a421226ba230beaeb02ea80873494ac966d3d53e33344e40ef207) |
 | Settling before the due time | PASS | refused with contract error 110 |
-| Anyone settles the overdue loan | PASS | [`a66a46cc451c`](https://stellar.expert/explorer/testnet/tx/a66a46cc451cc595c8ad80f7289582b3238f22dee35d4ffe65b609abb8f7cc91) |
+| Anyone settles the overdue loan | PASS | [`a0cb07745d65`](https://stellar.expert/explorer/testnet/tx/a0cb07745d6551930794c5994e1a66a4a42f3046fb278c71481f1dc1757c1569) |
 | Bidder received the 800 TBILL | PASS |  |
 | Lender made 20 USDC | PASS |  |
 | Borrower got the 80 USDC surplus | PASS |  |
@@ -41,24 +41,24 @@ before the loan is submitted on purpose, to leave a failed transaction on chain.
 
 | Step | Result | Transaction or error |
 |---|---|---|
-| Loan opens with a 45 second term | PASS | [`99560cfad3c4`](https://stellar.expert/explorer/testnet/tx/99560cfad3c442f8504647926b3e384d54023abfede690ba85f3d7fe6ddf29e7) |
+| Loan opens with a 45 second term | PASS | [`a8e9eada006f`](https://stellar.expert/explorer/testnet/tx/a8e9eada006f70ff76565f9f7e04814f83f78fab2de75465819aba43b2c87629) |
 | Bidder lowers their own TBILL limit so nothing more fits | PASS |  |
-| Settlement still goes through | PASS | [`10820f71c14d`](https://stellar.expert/explorer/testnet/tx/10820f71c14d70714d256818ce76d982090d831b8c44da37ba31435e0d80d73b) |
+| Settlement still goes through | PASS | [`7d7a8cf9db03`](https://stellar.expert/explorer/testnet/tx/7d7a8cf9db03d12f7187fa6fb45c9f8b8a06aff1ebc8d7e37b986fafa6c8a1b9) |
 | Lender was repaid anyway | PASS |  |
 | Collateral stays locked for the bidder | PASS |  |
 | Attack: borrower takes the sold collateral | PASS | refused with contract error 5 |
-| Bidder raises the limit and collects | PASS | [`7824d4733102`](https://stellar.expert/explorer/testnet/tx/7824d473310233e5b91e8946bd1de2e124d2e6f090fc3888b6ada5b18fc935a0) |
+| Bidder raises the limit and collects | PASS | [`4dcc5c154eee`](https://stellar.expert/explorer/testnet/tx/4dcc5c154eee75a49841b1744cbef68ee17ee050bba7083a86b1b28b97e49b6f) |
 | Bidder now holds the collateral they paid for | PASS |  |
 
 ## 4. Clawback hits one loan only
 
 | Step | Result | Transaction or error |
 |---|---|---|
-| First borrower's loan opens | PASS | [`4d26c729c326`](https://stellar.expert/explorer/testnet/tx/4d26c729c32614c037da90dfd2f667636c6370b72be5e3a63a5669ea47ce713a) |
-| Second borrower's loan opens | PASS | [`2e605661613a`](https://stellar.expert/explorer/testnet/tx/2e605661613a8e5d4f526862dccd420286456df46a6c895360dbfece1c1e367d) |
-| Issuer claws back the first borrower's tokens | PASS | [`c4f549d62eee`](https://stellar.expert/explorer/testnet/tx/c4f549d62eee8c1f72594d6b2cc72bba04e415c1e900b4764ec5215b739abdcb) |
+| First borrower's loan opens | PASS | [`65f1a41173a6`](https://stellar.expert/explorer/testnet/tx/65f1a41173a64a352f1979e4b6d2c26ca429ef48623609489f84cf90eea618bc) |
+| Second borrower's loan opens | PASS | [`715285bc785d`](https://stellar.expert/explorer/testnet/tx/715285bc785d0c60b191cf3c3dc7ff5b57cd1edcdb623545b47bef63ed8be543) |
+| Issuer claws back the first borrower's tokens | PASS | [`f1f2774f2868`](https://stellar.expert/explorer/testnet/tx/f1f2774f2868ca4c0636bc6d1cb8c952eae3312f71920a9551569f774b353db7) |
 | Second borrower is untouched | PASS |  |
-| First loan settles with nothing to sell (its lender bears the loss) | PASS | [`74319b4784cc`](https://stellar.expert/explorer/testnet/tx/74319b4784cc8ee3a3247b1a12d8a46a34b566e1f84d617a3ac3024512c01879) |
+| First loan settles with nothing to sell (its lender bears the loss) | PASS | [`a86069158440`](https://stellar.expert/explorer/testnet/tx/a86069158440b4f5db8ab4e001a9ec1b873a2a1fa7d9762eff84771d852ec360) |
 | Bidder's 900 USDC came back | PASS |  |
-| Second borrower repays as normal | PASS | [`2f90993cdf29`](https://stellar.expert/explorer/testnet/tx/2f90993cdf29f1650d43a67e68f4f2e0e206c9eb89002a6f32cf35ed2651f832) |
+| Second borrower repays as normal | PASS | [`5d3128f759ea`](https://stellar.expert/explorer/testnet/tx/5d3128f759ea9eb76e4d0769715acacb29b354b50f812ec1ae393d72a53eca4d) |
 | Desk holds no leftover cash | PASS |  |

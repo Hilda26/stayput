@@ -13,9 +13,10 @@ export function h(tag, attributes = {}, ...children) {
 export const number = (n) => n.toLocaleString("en-US");
 
 export const duration = (seconds) => {
-  if (seconds >= 86_400) return `${Math.round(seconds / 86_400)} day`;
-  if (seconds >= 3600) return `${Math.round(seconds / 3600)} hour`;
-  return `${seconds} seconds`;
+  const [size, unit] = [[86_400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]]
+    .find(([size]) => seconds >= size);
+  const n = Math.round(seconds / size);
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
 };
 
 export const explorer = (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`;

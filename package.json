@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "demo": "node scripts/demo.mjs web/wasm"
+    "deploy": "node scripts/deploy.mjs",
+    "seed": "node scripts/seed.mjs",
+    "testnet-check": "node scripts/testnet-check.mjs web/wasm"
   },
   "engines": {
     "node": ">=22.12"
@@ -13,6 +15,7 @@
     "@fontsource/red-hat-display": "^5.3.1",
     "@fontsource/red-hat-text": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
+    "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "three": "^0.188.0"
   }

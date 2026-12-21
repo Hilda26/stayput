@@ -6,23 +6,24 @@ const contract = (label, id) => h("li", {},
   h("span", {}, label),
   h("a", { href: `https://stellar.expert/explorer/testnet/contract/${id}`, target: "_blank", rel: "noreferrer" }, short(id)));
 
-export function records() {
-  const ids = market.ids();
+export function records(app) {
+  const { config } = market;
   const rows = market.records();
   return h("div", { class: "screen" },
-    headline("Records", "Everything you did, with its transaction. A dry run means the network rejected it before it was sent."),
-    panel("Your contracts on Stellar testnet",
+    headline("Records", "Your transactions from this browser. A dry run means the network rejected it before it was sent."),
+    panel("Contracts on Stellar testnet",
       h("ul", { class: "rows" },
-        contract("Loan desk", ids.desk),
-        contract("Your account", ids.account),
-        contract("Test fund (TBILL)", ids.bill),
-        contract("Test USDC", ids.cash))),
-    panel("Activity",
+        contract("Loan desk", config.desk),
+        app.data?.account.open && contract("Your Stayput account", app.data.accountId),
+        contract("Test fund company", config.testFund),
+        contract("TBILL, the test fund", config.bill.contract),
+        contract("USDC, Circle's testnet dollar", config.cash.contract))),
+    panel("Your activity",
       rows.length
         ? h("ul", { class: "rows log" }, rows.map((r) => h("li", { class: r.ok ? "ok" : "no" },
           h("span", {}, r.label, r.note && h("small", {}, r.note)),
           r.hash
             ? h("a", { href: explorer(r.hash), target: "_blank", rel: "noreferrer" }, short(r.hash))
-            : h("span", { class: "quiet" }, "dry run"))))
+            : h("span", { class: "quiet" }, r.ok ? "" : "dry run"))))
         : empty("Nothing yet.")));
 }

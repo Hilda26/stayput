@@ -13,6 +13,7 @@ const mounts = [
   ["/vendor/three/", "node_modules/three"],
   ["/vendor/stellar/", "node_modules/@stellar/stellar-sdk/dist"],
   ["/vendor/fonts/", "node_modules/@fontsource"],
+  ["/vendor/freighter/", "node_modules/@stellar/freighter-api/build"],
   ["/", "web"],
 ];
 

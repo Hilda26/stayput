@@ -1,13 +1,18 @@
-// Helpers for driving contracts on Stellar testnet with throwaway keys.
-// Used by both the app (in the browser) and scripts/demo.mjs (in Node).
+// Helpers for driving contracts on Stellar testnet. Used by the app in the
+// browser and by the scripts in Node.
+//
+// A "source" is whoever pays for and signs a transaction: either a Keypair
+// (scripts) or a wallet with publicKey() and sign(transaction) (the app).
 import {
-  Account, Address, Keypair, Networks, Operation, TransactionBuilder,
+  Account, Address, Asset, Keypair, Networks, Operation, TransactionBuilder,
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
 export const passphrase = Networks.TESTNET;
 export const server = new rpc.Server("https://soroban-testnet.stellar.org");
 export const UNIT = 10_000_000n;
+
+const HORIZON = "https://horizon-testnet.stellar.org";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -31,6 +36,14 @@ export async function fund(...keypairs) {
   }
 }
 
+async function signWith(source, tx) {
+  if (source instanceof Keypair) {
+    tx.sign(source);
+    return tx;
+  }
+  return source.sign(tx);
+}
+
 async function build(source, op, timeout = 300) {
   const account = await retry(() => server.getAccount(source.publicKey()));
   return new TransactionBuilder(account, { fee: "1000000", networkPassphrase: passphrase })
@@ -44,18 +57,19 @@ export async function send(tx) {
   if (sent.status === "ERROR") throw new Error(`send failed: ${JSON.stringify(sent.errorResult)}`);
   for (let i = 0; i < 40; i++) {
     await sleep(1500);
-    const got = await retry(() => server.getTransaction(sent.hash));
+    // It is already sent, so a dropped connection only means ask again.
+    const got = await server.getTransaction(sent.hash).catch(() => ({ status: "NOT_FOUND" }));
     if (got.status !== "NOT_FOUND") return { ...got, hash: sent.hash };
   }
-  throw new Error(`timed out waiting for ${sent.hash}`);
+  throw new Error(`Sent, but not confirmed yet: ${sent.hash}`);
 }
 
 export async function classic(source, ops, signers = [source]) {
   const account = await retry(() => server.getAccount(source.publicKey()));
   const builder = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: passphrase });
   for (const op of [ops].flat()) builder.addOperation(op);
-  const tx = builder.setTimeout(300).build();
-  tx.sign(...signers);
+  let tx = builder.setTimeout(300).build();
+  for (const signer of signers) tx = await signWith(signer, tx);
   const res = await send(tx);
   if (res.status !== "SUCCESS") throw new Error(`classic operation failed: ${res.hash}`);
   return res;
@@ -85,10 +99,13 @@ export const refusalCodes = (res) => [...new Set([
 // Smart accounts that can sign, by contract address.
 const smartSigners = new Map();
 
-/** Lets `account` authorise calls with its owner's plain ed25519 key. */
-export function registerOwner(account, owner) {
-  smartSigners.set(account, async (_preimage, payload) => ({
-    signatureScVal: xdr.ScVal.scvBytes(owner.sign(payload)),
+/**
+ * Lets `account` authorise calls with its owner's ed25519 signature. `sign`
+ * receives the authorisation preimage and its hash and returns the signature.
+ */
+export function registerOwner(account, sign) {
+  smartSigners.set(account, async (preimage, payload) => ({
+    signatureScVal: xdr.ScVal.scvBytes(await sign(preimage, payload)),
     address: account,
   }));
 }
@@ -108,9 +125,10 @@ function addMargin(data) {
 
 /**
  * Simulates, signs every authorisation entry, simulates again with the
- * signatures enforced, and returns a signed transaction or the refusal.
+ * signatures enforced, and returns the assembled transaction, not yet signed
+ * by its source, or the refusal.
  */
-export async function prepare(makeOp, source, timeout = 300) {
+export async function authorise(makeOp, source, timeout = 300) {
   const first = await retry(async () => server.simulateTransaction(await build(source, makeOp([]), timeout)));
   if (rpc.Api.isSimulationError(first)) return { refused: first.error, events: first.events };
 
@@ -132,9 +150,28 @@ export async function prepare(makeOp, source, timeout = 300) {
   const second = await retry(() => server.simulateTransaction(tx, undefined, auth.length ? "enforce" : undefined));
   if (rpc.Api.isSimulationError(second)) return { refused: second.error, events: second.events };
   addMargin(second.transactionData);
-  const ready = rpc.assembleTransaction(tx, second).build();
-  ready.sign(source);
-  return { tx: ready };
+  return { tx: rpc.assembleTransaction(tx, second).build() };
+}
+
+export async function prepare(makeOp, source, timeout = 300) {
+  const p = await authorise(makeOp, source, timeout);
+  return p.refused ? p : { tx: await signWith(source, p.tx) };
+}
+
+/**
+ * Sends a transaction whose authorisation was signed earlier, with a fresh
+ * sequence number. The network decides whether the old signature still works.
+ */
+export async function replay(saved, source) {
+  const old = TransactionBuilder.fromXDR(saved, passphrase);
+  const [op] = old.operations;
+  const account = await retry(() => server.getAccount(source.publicKey()));
+  const tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: passphrase })
+    .addOperation(Operation.invokeHostFunction({ func: op.func, auth: op.auth }))
+    .setSorobanData(old.toEnvelope().value.tx.ext.value)
+    .setTimeout(300)
+    .build();
+  return send(await signWith(source, tx));
 }
 
 export async function submit(makeOp, source) {
@@ -171,3 +208,50 @@ export const u64 = (n) => nativeToScVal(n, { type: "u64" });
 export const u32 = (n) => nativeToScVal(n, { type: "u32" });
 export const bytes = (b) => xdr.ScVal.scvBytes(b);
 export const bool = (b) => nativeToScVal(b);
+
+/** A classic account's balances, or null if it has never been funded. */
+export async function horizonAccount(id) {
+  return retry(async () => {
+    const response = await fetch(`${HORIZON}/accounts/${id}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`horizon ${response.status}`);
+    return response.json();
+  });
+}
+
+export const trustline = (account, asset) =>
+  account?.balances.find((b) => b.asset_code === asset.code && b.asset_issuer === asset.issuer);
+
+const toAsset = (a) => (a.asset_type === "native" ? Asset.native() : new Asset(a.asset_code, a.asset_issuer));
+
+/**
+ * Buys an exact amount of `asset` with test XLM on Stellar's own exchange, adding
+ * the trustline if needed, in one transaction. Allows 5% of price movement.
+ */
+export async function buyWithXlm(source, asset, amount) {
+  const query = new URLSearchParams({
+    source_assets: "native",
+    destination_asset_type: asset.code.length > 4 ? "credit_alphanum12" : "credit_alphanum4",
+    destination_asset_code: asset.code,
+    destination_asset_issuer: asset.issuer,
+    destination_amount: String(amount),
+  });
+  const response = await retry(() => fetch(`${HORIZON}/paths/strict-receive?${query}`));
+  const [best] = (await response.json())._embedded.records;
+  if (!best) throw new Error(`Nobody on testnet is selling ${amount} ${asset.code} right now.`);
+  const wanted = new Asset(asset.code, asset.issuer);
+  const ops = [
+    Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax: (Number(best.source_amount) * 1.05).toFixed(7),
+      destination: source.publicKey(),
+      destAsset: wanted,
+      destAmount: String(amount),
+      path: best.path.map(toAsset),
+    }),
+  ];
+  if (!trustline(await horizonAccount(source.publicKey()), asset)) {
+    ops.unshift(Operation.changeTrust({ asset: wanted }));
+  }
+  return classic(source, ops);
+}

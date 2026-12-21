@@ -1,6 +1,6 @@
 // Complete loans on Stellar testnet, attacks included.
 //
-//   node demo.mjs [folder with the compiled .wasm files]
+//   node scripts/testnet-check.mjs [folder with the compiled .wasm files]
 //
 // TBILL and USDC here are our own test assets. Keys are thrown away afterwards.
 import { randomBytes } from "node:crypto";
@@ -100,7 +100,7 @@ async function newBorrower() {
   const res = await must("create_account",
     call(DESK, "create_account", [bytes(owner.rawPublicKey()), bytes(randomBytes(32))]), relayer);
   const account = Address.fromScVal(res.returnValue).toString();
-  registerOwner(account, owner);
+  registerOwner(account, (_preimage, payload) => owner.sign(payload));
   await approve(account, true);
   await mint(BILL, account, 1000n, issuer);
   return account;

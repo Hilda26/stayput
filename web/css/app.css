@@ -140,6 +140,7 @@ body.busy .btn { cursor: progress; }
 .field { display: flex; flex-direction: column; gap: 0.35rem; }
 .field span { font-size: 0.875rem; color: var(--soft); }
 .field input, .field select {
+  width: 100%;
   font: 500 1rem var(--text);
   padding: 0.6rem 0.8rem;
   border-radius: 10px;
@@ -207,14 +208,15 @@ body.busy .btn { cursor: progress; }
 .cta { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
 .cta.row { flex-direction: row; }
 
-.setup { display: flex; flex-direction: column; gap: 0.2rem; }
-.setup li { color: #6d7aa8; }
-.setup li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; border: 2px solid currentColor; }
+.setup { display: flex; flex-direction: column; gap: 0.35rem; }
+.setup li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; color: #6d7aa8; }
+.setup li > span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; border: 2px solid currentColor; }
 .setup li.done { color: var(--soft); }
-.setup li.done::before { background: var(--blue); border-color: var(--blue); }
+.setup li.done > span::before { background: var(--blue); border-color: var(--blue); }
 .setup li.now { color: var(--white); }
-.setup li.now::before { border-color: var(--yellow); animation: pulse 1s ease-in-out infinite alternate; }
-@keyframes pulse { to { background: var(--yellow); } }
+.setup li.now > span::before { border-color: var(--yellow); background: var(--yellow); }
+.setup li p { color: var(--soft); font-size: 0.875rem; max-width: 26rem; }
+.setup li .btn { margin-bottom: 0.4rem; }
 
 .parts {
   display: grid;
@@ -295,7 +297,6 @@ body.busy .btn { cursor: progress; }
 
 @media (prefers-reduced-motion: reduce) {
   #toast { transition: none; }
-  .setup li.now::before { animation: none; background: var(--yellow); }
 }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem 3rem; align-items: end; }

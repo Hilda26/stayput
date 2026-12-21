@@ -4,6 +4,6 @@ const sdk = globalThis.StellarSdk;
 
 export const {
   Account, Address, Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag,
-  Keypair, Networks, Operation, TransactionBuilder, authorizeEntry, hash, nativeToScVal,
+  Keypair, Networks, Operation, StrKey, TransactionBuilder, authorizeEntry, hash, nativeToScVal,
   rpc, scValToNative, xdr,
 } = sdk;
