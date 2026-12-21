@@ -4,6 +4,8 @@ Borrow USDC against a tokenized fund without handing it to anyone. The fund
 tokens stay in the borrower's own account, locked, until the loan is repaid.
 Built on Stellar with Soroban.
 
+**Live app: https://stayput-alpha.vercel.app** (Stellar testnet)
+
 ## Who it is for
 
 Holders of regulated tokenized funds who need cash for a while but want to keep
@@ -82,9 +84,12 @@ npm run seed
 ```
 
 `deploy` creates a new fund and loan desk on testnet and writes
-`web/config.json`. `seed` posts opening offers and bids; each loan uses one of
-each, so run it again when the market is empty. Both keep their testnet keys in
-a local `.env` file, which is not committed.
+`web/config.json`. `seed` posts offers and bids and renews the contracts so
+testnet does not archive them. Both keep their testnet keys in a local `.env`
+file, which is not committed.
+
+**If the app says no money is on offer:** each loan uses one offer and one bid.
+`npm run seed` refills the market, ours included, and needs no keys from us.
 
 ## Checking it
 
