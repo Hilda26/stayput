@@ -123,6 +123,15 @@ function addMargin(data) {
   data.setResourceFee(resourceFee + 500_000n);
 }
 
+// Freighter refuses to sign the newer authorisation format for a contract
+// account, because it names that account and not the wallet's own address. The
+// original format names no account. What is signed still includes the account
+// in the calls themselves, so a signature cannot be moved to another one.
+const walletReadable = (entry, credentials) => new xdr.SorobanAuthorizationEntry({
+  rootInvocation: entry.rootInvocation,
+  credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(credentials),
+});
+
 /**
  * Simulates, signs every authorisation entry, simulates again with the
  * signatures enforced, and returns the assembled transaction, not yet signed
@@ -143,7 +152,7 @@ export async function authorise(makeOp, source, timeout = 300) {
     const who = Address.fromScAddress(creds.address).toString();
     const signer = smartSigners.get(who);
     if (!signer) throw new Error(`no signer for ${who}`);
-    auth.push(await authorizeEntry(entry, signer, first.latestLedger + 700, passphrase));
+    auth.push(await authorizeEntry(walletReadable(entry, creds), signer, first.latestLedger + 700, passphrase));
   }
 
   const tx = await build(source, makeOp(auth), timeout);

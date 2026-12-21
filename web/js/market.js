@@ -16,7 +16,7 @@ const REASONS = {
   5: "Only tokens above the locked amount can leave.",
   10: "The account does not hold enough.",
   11: "The fund company has not approved that account.",
-  13: "That wallet is not set up to hold TBILL yet.",
+  13: "That wallet is not set up to hold this token yet.",
   105: "The buyer's cash does not cover the repayment.",
   106: "The buyer will not stand behind a loan that long.",
   107: "The buyer's fee is larger than the loan.",
@@ -216,7 +216,14 @@ export const takeOut = (n) => act(`Move ${n} TBILL to your wallet`, withdrawCall
 export const moveIn = (n) => act(`Move ${n} TBILL into your account`,
   transferCall(config.bill.contract, me, account, n));
 
-export const cashOut = (n) => act(`Move ${n} USDC to your wallet`, withdrawCall(config.cash.contract, n));
+export async function cashOut(n) {
+  // A wallet that has never held USDC needs a trustline before it can receive it.
+  if (!trustline(await horizonAccount(me), config.cash)) {
+    await classicAct("Your wallet can receive USDC", () => classic(wallet,
+      Operation.changeTrust({ asset: new Asset(config.cash.code, config.cash.issuer) })));
+  }
+  return act(`Move ${n} USDC to your wallet`, withdrawCall(config.cash.contract, n));
+}
 
 export async function repay(loan) {
   const inAccount = await balance(config.cash.contract, account);

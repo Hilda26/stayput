@@ -106,6 +106,9 @@ source, committed so deploying does not need a Rust toolchain.
 ## Limits
 
 - One loan per account and asset.
+- Account approvals use Soroban's original signature format, because Freighter
+  does not yet sign the newer one (CAP-71) for a contract account. The newer
+  one also binds the account's address into the signature.
 - While the issuer has frozen the borrower's account, settlement waits.
 - If the issuer claws collateral back, that loan's lender bears the shortfall.
 - The lock only works for accounts the desk created, so a holder moves fund
