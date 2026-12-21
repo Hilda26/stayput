@@ -16,7 +16,7 @@
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     token::{StellarAssetClient, TokenClient},
-    Address, Bytes, BytesN, Env,
+    Address, Bytes, BytesN, ContractExecutable, Env,
 };
 
 #[contracterror]
@@ -150,7 +150,7 @@ impl LoanDesk {
         let account = env
             .deployer()
             .with_current_contract(env.crypto().sha256(&seed))
-            .deploy_v2(wasm, (owner, env.current_contract_address()));
+            .deploy_contract(ContractExecutable::Wasm(wasm), (owner, env.current_contract_address()));
         save(&env, &Key::Account(account.clone()), &true);
         account
     }
