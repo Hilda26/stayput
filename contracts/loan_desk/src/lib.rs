@@ -9,8 +9,13 @@
 //! - Collateral is only locked (never moved) until a default.
 //! - Only accounts this desk created can borrow, so the lock is real.
 //! - Nobody can block repayment or settlement by refusing to receive: whatever
-//!   cannot be delivered is held for them to collect later.
+//!   cannot be delivered is held for them to collect later. Callers should
+//!   budget spare resources for that case (see `scripts/stellar.mjs`).
 //! - No admin and no upgrade function.
+//!
+//! Limits: one loan per account and asset; while an issuer has the borrower's
+//! account frozen, settlement waits; if the issuer claws collateral back, that
+//! loan's lender bears the shortfall.
 #![no_std]
 
 use soroban_sdk::{
