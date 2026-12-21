@@ -1,6 +1,7 @@
-// Small helpers for driving contracts on Stellar testnet with throwaway keys.
+// Helpers for driving contracts on Stellar testnet with throwaway keys.
+// Used by both the app (in the browser) and scripts/demo.mjs (in Node).
 import {
-  Address, Keypair, Networks, Operation, TransactionBuilder,
+  Account, Address, Keypair, Networks, Operation, TransactionBuilder,
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
@@ -49,9 +50,12 @@ export async function send(tx) {
   throw new Error(`timed out waiting for ${sent.hash}`);
 }
 
-export async function classic(source, op) {
-  const tx = await build(source, op);
-  tx.sign(source);
+export async function classic(source, ops, signers = [source]) {
+  const account = await retry(() => server.getAccount(source.publicKey()));
+  const builder = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: passphrase });
+  for (const op of [ops].flat()) builder.addOperation(op);
+  const tx = builder.setTimeout(300).build();
+  tx.sign(...signers);
   const res = await send(tx);
   if (res.status !== "SUCCESS") throw new Error(`classic operation failed: ${res.hash}`);
   return res;
@@ -151,8 +155,12 @@ export const call = (contract, fn, args = []) => (auth) =>
 
 /** Reads a contract function without sending a transaction. */
 export async function read(contract, fn, args, source) {
-  const sim = await retry(async () =>
-    server.simulateTransaction(await build(source, call(contract, fn, args)([]))));
+  // A simulation needs no real sequence number, so skip fetching the account.
+  const tx = new TransactionBuilder(new Account(source.publicKey(), "0"), { fee: "100", networkPassphrase: passphrase })
+    .addOperation(call(contract, fn, args)([]))
+    .setTimeout(30)
+    .build();
+  const sim = await retry(() => server.simulateTransaction(tx));
   if (rpc.Api.isSimulationError(sim)) throw new Error(`read ${fn}: ${sim.error}`);
   return scValToNative(sim.result.retval);
 }

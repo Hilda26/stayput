@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stayput: borrow against it, keep holding it</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fonts/unbounded/800.css">
+  <link rel="stylesheet" href="/vendor/fonts/red-hat-display/500.css">
+  <link rel="stylesheet" href="/vendor/fonts/red-hat-text/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/red-hat-text/500.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "@stellar/stellar-sdk": "/js/sdk.js",
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="/vendor/stellar/stellar-sdk.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="#home">
+      <svg viewBox="-16 -16 32 32" aria-hidden="true">
+        <circle r="7.5" fill="#f5b81f"/>
+        <path d="M -8.6 9.6 A 12.9 12.9 0 1 1 8.6 9.6" fill="none" stroke="#ff4a3d" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>
+      STAYPUT
+    </a>
+    <nav aria-label="Screens" hidden></nav>
+    <div id="account"></div>
+  </header>
+  <main></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer>Stellar testnet. Test money and a test fund, with nothing of real value.</footer>
+</body>
+</html>

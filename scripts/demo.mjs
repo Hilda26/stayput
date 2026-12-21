@@ -13,9 +13,9 @@ import {
 import {
   UNIT, addr, bool, bytes, call, classic, contractCodes, fund, i128, must, passphrase,
   prepare, read, refusalCodes, registerOwner, send, server, sleep, submit, u32, u64,
-} from "./stellar.mjs";
+} from "../shared/stellar.mjs";
 
-const wasmDir = process.argv[2] ?? "../wasm";
+const wasmDir = process.argv[2] ?? "web/wasm";
 const lienWasm = readFileSync(join(wasmDir, "lien_account.wasm"));
 const deskWasm = readFileSync(join(wasmDir, "loan_desk.wasm"));
 

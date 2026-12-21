@@ -5,3 +5,6 @@ node_modules/
 .env.*
 .stellar/
 wasm/
+.claude/
+# The app ships the contracts CI built, so it runs without a Rust toolchain.
+!web/wasm/
