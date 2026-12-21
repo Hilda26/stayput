@@ -1,1 +1,1 @@
-{"name":"stayput-scripts","private":true,"type":"module","dependencies":{"@stellar/stellar-sdk":"^17.5.0"}}
+{"name":"stayput-scripts","private":true,"type":"module","dependencies":{"@stellar/stellar-sdk":"^17.5.0"},"scripts":{"demo":"node demo.mjs"},"engines":{"node":">=22.12"}}

@@ -290,6 +290,28 @@ fn a_lender_who_cannot_receive_does_not_stop_repayment() {
 }
 
 #[test]
+fn a_transfer_that_fails_anyway_is_held_for_later() {
+    let s = setup();
+    let borrower = s.borrower(1);
+    let id = s.open(&borrower);
+    // Both are approved, but their balances cannot grow, so the transfers fail.
+    let bills = StellarAssetClient::new(&s.env, &s.bill);
+    bills.mint(&s.bidder, &i128::MAX);
+    s.mint_cash(&s.lender, i128::MAX - s.cash_of(&s.lender));
+    s.pass_due();
+    s.desk().settle(&id);
+    assert_eq!(s.desk().loan(&id).status, Status::AwaitingDelivery);
+    assert_eq!(s.desk().owed(&s.lender), REPAYMENT);
+    // Once there is room again, both are delivered.
+    TokenClient::new(&s.env, &s.bill).burn(&s.bidder, &i128::MAX);
+    TokenClient::new(&s.env, &s.cash).burn(&s.lender, &i128::MAX);
+    s.desk().collect(&id);
+    s.desk().claim(&s.lender);
+    assert_eq!(s.bills(&s.bidder), COLLATERAL);
+    assert_eq!(s.cash_of(&s.lender), REPAYMENT);
+}
+
+#[test]
 fn a_frozen_account_cannot_be_sold_but_can_still_repay() {
     let s = setup();
     let borrower = s.borrower(1);

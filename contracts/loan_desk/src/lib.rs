@@ -307,11 +307,14 @@ impl LoanDesk {
         let refund = loan.cash - proceeds;
         loan.quantity = held;
 
+        // Ask before trying: a delivery that fails and is undone still costs
+        // resources which a simulation does not count.
         let delivered = held == 0
-            || matches!(
-                LienClient::new(&env, &loan.borrower).try_seize(&loan.token, &loan.bidder, &held),
-                Ok(Ok(()))
-            );
+            || (approved(&env, &loan.token, &loan.bidder)
+                && matches!(
+                    LienClient::new(&env, &loan.borrower).try_seize(&loan.token, &loan.bidder, &held),
+                    Ok(Ok(()))
+                ));
         loan.status = if delivered { Status::Settled } else { Status::AwaitingDelivery };
         close(&env, loan_id, &loan, to_lender);
         pay(&env, &loan.lender, to_lender);
@@ -431,12 +434,13 @@ fn pay(env: &Env, to: &Address, amount: i128) {
     if amount == 0 {
         return;
     }
-    let sent = TokenClient::new(env, &cash_token(env)).try_transfer(
-        &env.current_contract_address(),
-        to,
-        &amount,
-    );
-    if !matches!(sent, Ok(Ok(()))) {
+    let cash = cash_token(env);
+    let sent = approved(env, &cash, to)
+        && matches!(
+            TokenClient::new(env, &cash).try_transfer(&env.current_contract_address(), to, &amount),
+            Ok(Ok(()))
+        );
+    if !sent {
         let key = Key::Owed(to.clone());
         let owed: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         save(env, &key, &(owed + amount));
