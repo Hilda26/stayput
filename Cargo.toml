@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/lien_account", "contracts/loan_desk"]
+members = ["contracts/lien_account", "contracts/loan_desk", "contracts/test_fund"]
 
 [profile.release]
 opt-level = "z"
