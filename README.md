@@ -6,6 +6,22 @@ Built on Stellar with Soroban.
 
 **Live app: https://stayput-alpha.vercel.app** (Stellar testnet)
 
+## The problem
+
+You can't borrow against a regulated fund the usual way. A lending pool has to
+hold your tokens, and the fund only lets approved holders own them.
+
+For example (an illustration, not a real customer): a shop keeps its spare cash
+in a tokenized fund. A supplier needs paying on a Friday before a holiday, and
+the fund only pays out on business days. Some funds do work this way:
+[Franklin Templeton's prospectus](https://www.sec.gov/Archives/edgar/data/1786958/000165558926000970/c485bpos.htm)
+says redemptions are only processed during business hours on business days. With
+Stayput the shop borrows against the fund, pays the supplier, and repays when the
+fund pays out.
+
+Doing this with a real fund needs that fund company to approve Stayput accounts.
+None has been asked, Franklin Templeton included.
+
 ## Who it is for
 
 Three people, each with a reason to be there:

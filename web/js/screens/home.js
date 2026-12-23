@@ -21,7 +21,7 @@ export function home(app) {
     h("div", { class: "hero" },
       h("h1", {}, "Borrow against it.", h("br"), "Keep holding it."),
       h("div", { class: "hero-side" },
-        h("p", {}, "Get USDC against a tokenized fund without handing it to anyone. Your tokens stay in your own account and stay put until you repay."),
+        h("p", {}, "A regulated fund only lets approved holders own it, so you can't hand it to a lender. Stayput lends you USDC while your tokens stay locked in your own account."),
         start)),
     app.vault.element,
     h("p", { class: "quiet center" },
