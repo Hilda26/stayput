@@ -199,8 +199,10 @@ GitHub also checks formatting and runs Clippy with warnings as errors. What the
 contracts promise, and which test covers each promise, is in
 [`SECURITY.md`](SECURITY.md).
 
-The `.wasm` files in `web/wasm/` are the ones GitHub Actions built from this
-source, committed so deploying does not need a Rust toolchain.
+The `.wasm` files in `web/wasm/` are the contracts deployed on testnet, built by
+GitHub Actions and committed so deploying does not need a Rust toolchain. The
+source has since had a formatting and lint pass with no change in behaviour, so
+building it today gives different bytes.
 
 ## What is real and what is not
 
