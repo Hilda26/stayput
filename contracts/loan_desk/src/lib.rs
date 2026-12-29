@@ -477,11 +477,7 @@ fn release_missing(env: &Env, loan: &Loan) -> i128 {
 }
 
 fn escrow(env: &Env, from: &Address, amount: i128) {
-    TokenClient::new(env, &cash_token(env)).transfer(
-        from,
-        &env.current_contract_address(),
-        &amount,
-    );
+    TokenClient::new(env, &cash_token(env)).transfer(from, env.current_contract_address(), &amount);
 }
 
 /// Sends cash, or records it for `claim` if the recipient cannot receive it.
