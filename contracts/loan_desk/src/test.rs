@@ -41,14 +41,25 @@ fn setup() -> Setup {
     env.mock_all_auths();
     let bill = asset(
         &env,
-        &[IssuerFlags::RequiredFlag, IssuerFlags::RevocableFlag, IssuerFlags::ClawbackEnabledFlag],
+        &[
+            IssuerFlags::RequiredFlag,
+            IssuerFlags::RevocableFlag,
+            IssuerFlags::ClawbackEnabledFlag,
+        ],
     );
     let cash = asset(&env, &[IssuerFlags::RevocableFlag]);
     let wasm = env.deployer().upload_contract_wasm(lien::WASM);
     let desk = env.register(LoanDesk, (cash.clone(), wasm));
     let lender = Address::generate(&env);
     let bidder = Address::generate(&env);
-    let s = Setup { env, desk, bill, cash, lender, bidder };
+    let s = Setup {
+        env,
+        desk,
+        bill,
+        cash,
+        lender,
+        bidder,
+    };
     s.approve(&s.bidder, true);
     s.mint_cash(&s.lender, FUNDS);
     s.mint_cash(&s.bidder, FUNDS);
@@ -79,7 +90,9 @@ impl Setup {
     }
     fn borrower(&self, n: u8) -> Address {
         let owner = BytesN::from_array(&self.env, &[n; 32]);
-        let account = self.desk().create_account(&owner, &BytesN::from_array(&self.env, &[0; 32]));
+        let account = self
+            .desk()
+            .create_account(&owner, &BytesN::from_array(&self.env, &[0; 32]));
         self.approve(&account, true);
         StellarAssetClient::new(&self.env, &self.bill).mint(&account, &MINTED);
         account
@@ -114,7 +127,10 @@ fn opening_locks_the_collateral_where_it_is() {
     assert_eq!(s.desk().loan(&id).status, Status::Open);
     // A second loan on the same asset is refused.
     let (offer, bid) = (s.offer(), s.bid());
-    assert_eq!(s.desk().try_open(&borrower, &offer, &bid), Err(Ok(Error::AlreadyLiened)));
+    assert_eq!(
+        s.desk().try_open(&borrower, &offer, &bid),
+        Err(Ok(Error::AlreadyLiened))
+    );
 }
 
 #[test]
@@ -160,18 +176,33 @@ fn bad_terms_are_refused() {
         desk.post_bid(&s.bidder, token, &COLLATERAL, &cash, &fee, &max_term)
     };
     let low = post(REPAYMENT - 1, FEE, MAX_TERM, &s.bill);
-    assert_eq!(desk.try_open(&borrower, &offer, &low), Err(Ok(Error::BidTooLow)));
+    assert_eq!(
+        desk.try_open(&borrower, &offer, &low),
+        Err(Ok(Error::BidTooLow))
+    );
     let short = post(BID, FEE, TERM - 1, &s.bill);
-    assert_eq!(desk.try_open(&borrower, &offer, &short), Err(Ok(Error::TermTooLong)));
+    assert_eq!(
+        desk.try_open(&borrower, &offer, &short),
+        Err(Ok(Error::TermTooLong))
+    );
     let greedy = post(BID, PRINCIPAL, MAX_TERM, &s.bill);
-    assert_eq!(desk.try_open(&borrower, &offer, &greedy), Err(Ok(Error::FeeTooHigh)));
+    assert_eq!(
+        desk.try_open(&borrower, &offer, &greedy),
+        Err(Ok(Error::FeeTooHigh))
+    );
     // The lender chooses the collateral, not the borrower.
     let other = post(BID, FEE, MAX_TERM, &asset(&s.env, &[]));
-    assert_eq!(desk.try_open(&borrower, &offer, &other), Err(Ok(Error::TokenMismatch)));
+    assert_eq!(
+        desk.try_open(&borrower, &offer, &other),
+        Err(Ok(Error::TokenMismatch))
+    );
 
     let bid = s.bid();
     s.approve(&s.bidder, false);
-    assert_eq!(desk.try_open(&borrower, &offer, &bid), Err(Ok(Error::NotApproved)));
+    assert_eq!(
+        desk.try_open(&borrower, &offer, &bid),
+        Err(Ok(Error::NotApproved))
+    );
 }
 
 #[test]
@@ -180,11 +211,17 @@ fn an_account_the_desk_did_not_create_cannot_borrow() {
     // Real lien account code, but the borrower holds the lien themselves.
     let fake = s.env.register(
         lien::WASM,
-        (BytesN::from_array(&s.env, &[3; 32]), Address::generate(&s.env)),
+        (
+            BytesN::from_array(&s.env, &[3; 32]),
+            Address::generate(&s.env),
+        ),
     );
     s.approve(&fake, true);
     let (offer, bid) = (s.offer(), s.bid());
-    assert_eq!(s.desk().try_open(&fake, &offer, &bid), Err(Ok(Error::NotOurAccount)));
+    assert_eq!(
+        s.desk().try_open(&fake, &offer, &bid),
+        Err(Ok(Error::NotOurAccount))
+    );
 }
 
 #[test]
@@ -208,7 +245,10 @@ fn unused_bids_and_offers_can_be_cancelled_once() {
     assert_eq!(s.cash_of(&s.bidder), FUNDS);
     assert_eq!(s.desk().try_cancel_bid(&bid), Err(Ok(Error::NotFound)));
     assert_eq!(s.desk().try_cancel_offer(&offer), Err(Ok(Error::NotFound)));
-    assert_eq!(s.desk().try_open(&borrower, &offer, &bid), Err(Ok(Error::NotFound)));
+    assert_eq!(
+        s.desk().try_open(&borrower, &offer, &bid),
+        Err(Ok(Error::NotFound))
+    );
 }
 
 #[test]
@@ -246,7 +286,11 @@ fn settlement_never_creates_or_loses_cash() {
         let total = s.cash_of(&s.lender) + s.cash_of(&s.bidder) + s.cash_of(&borrower);
         assert_eq!(total, 2 * FUNDS, "clawed {clawed}");
         assert_eq!(s.cash_of(&s.desk), 0, "clawed {clawed}");
-        assert_eq!(s.bills(&s.bidder), (MINTED - clawed).min(COLLATERAL), "clawed {clawed}");
+        assert_eq!(
+            s.bills(&s.bidder),
+            (MINTED - clawed).min(COLLATERAL),
+            "clawed {clawed}"
+        );
         assert_eq!(s.lien(&borrower), 0, "clawed {clawed}");
     }
 }
@@ -268,7 +312,10 @@ fn a_bidder_who_cannot_receive_does_not_stop_the_lender_being_paid() {
     assert_eq!(s.bills(&s.bidder), COLLATERAL);
     assert_eq!(s.lien(&borrower), 0);
     assert_eq!(s.desk().loan(&id).status, Status::Settled);
-    assert_eq!(s.desk().try_collect(&id), Err(Ok(Error::NotAwaitingDelivery)));
+    assert_eq!(
+        s.desk().try_collect(&id),
+        Err(Ok(Error::NotAwaitingDelivery))
+    );
 }
 
 #[test]
@@ -322,4 +369,43 @@ fn a_frozen_account_cannot_be_sold_but_can_still_repay() {
     s.mint_cash(&borrower, REPAYMENT);
     s.desk().repay(&id);
     assert_eq!(s.lien(&borrower), 0);
+}
+
+// The tests above let every signature through. Below, nobody signs anything, so
+// whatever needs somebody's permission has to fail.
+
+#[test]
+fn nobody_can_act_for_the_lender_bidder_or_borrower() {
+    let s = setup();
+    let borrower = s.borrower(1);
+    let (offer, bid) = (s.offer(), s.bid());
+    s.env.set_auths(&[]);
+    let desk = s.desk();
+    assert!(desk
+        .try_post_offer(&s.lender, &s.bill, &PRINCIPAL, &REPAYMENT, &TERM)
+        .is_err());
+    assert!(desk
+        .try_post_bid(&s.bidder, &s.bill, &COLLATERAL, &BID, &FEE, &MAX_TERM)
+        .is_err());
+    assert!(desk.try_cancel_offer(&offer).is_err());
+    assert!(desk.try_cancel_bid(&bid).is_err());
+    assert!(desk.try_open(&borrower, &offer, &bid).is_err());
+    assert_eq!(s.cash_of(&s.lender), FUNDS - PRINCIPAL);
+    assert_eq!(s.cash_of(&s.bidder), FUNDS - BID);
+    assert_eq!(s.lien(&borrower), 0);
+}
+
+#[test]
+fn only_the_borrower_can_repay_but_anyone_can_settle() {
+    let s = setup();
+    let borrower = s.borrower(1);
+    let id = s.open(&borrower);
+    s.mint_cash(&borrower, REPAYMENT);
+    s.pass_due();
+    s.env.set_auths(&[]);
+    assert!(s.desk().try_repay(&id).is_err());
+    s.desk().settle(&id);
+    assert_eq!(s.desk().loan(&id).status, Status::Settled);
+    assert_eq!(s.bills(&s.bidder), COLLATERAL);
+    assert_eq!(s.desk().try_settle(&id), Err(Ok(Error::NotOpen)));
 }

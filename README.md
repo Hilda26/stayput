@@ -68,6 +68,21 @@ A price feed is also something to attack. The same report describes a February
 2026 exploit on a Stellar lending pool, where a thin market's price was pushed up
 a hundredfold and over $10M was borrowed against it.
 
+## What a fund company would have to do
+
+Approve one address. Each borrower's Stayput account is a contract address, and
+the fund company authorizes it on its asset with `set_authorized`, the same
+switch that approves a holder today.
+
+- The token does not change, and no new token or wrapper is issued.
+- Freeze and clawback keep working on tokens in the account, locked or not.
+- The account's code is short and has no upgrade function
+  ([`lien_account`](contracts/lien_account/src/lib.rs)), so there is one thing to
+  review.
+
+On testnet our test fund does exactly this. Whether a real issuer's own policy
+allows a contract address as a holder is for that issuer to decide.
+
 ## Open questions
 
 - **Will an issuer approve a Stayput account?** Stellar lets an issuer approve a
@@ -179,6 +194,10 @@ To build and test the contracts:
 stellar contract build
 cargo test
 ```
+
+GitHub also checks formatting and runs Clippy with warnings as errors. What the
+contracts promise, and which test covers each promise, is in
+[`SECURITY.md`](SECURITY.md).
 
 The `.wasm` files in `web/wasm/` are the ones GitHub Actions built from this
 source, committed so deploying does not need a Rust toolchain.

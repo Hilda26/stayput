@@ -27,8 +27,9 @@ const amount = (n) => i128(BigInt(Math.round(n * Number(UNIT))));
 // Two minutes lets somebody watch a default happen.
 const QUICK = { ...DAY_LOAN, term: 120 };
 const TERMS = [WEEK_LOAN, WEEK_LOAN, DAY_LOAN, DAY_LOAN, QUICK, QUICK];
-// Friendbot gives 10,000 test XLM, which buys about this much test USDC.
-const PER_HELPER = 20_000;
+// Friendbot gives 10,000 test XLM. The price of test USDC moves, so each helper
+// buys well within that.
+const PER_HELPER = 5_000;
 const rounds = Number(process.argv[2] ?? 1);
 
 const lender = await keyFromEnv("LENDER_SECRET");

@@ -44,7 +44,10 @@ impl LienAccount {
 
     /// Amount of `token` currently under lien.
     pub fn lien(env: Env, token: Address) -> i128 {
-        env.storage().persistent().get(&Key::Lien(token)).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&Key::Lien(token))
+            .unwrap_or(0)
     }
 
     /// Needs both the desk and the owner.

@@ -155,7 +155,10 @@ impl LoanDesk {
         let account = env
             .deployer()
             .with_current_contract(env.crypto().sha256(&seed))
-            .deploy_contract(ContractExecutable::Wasm(wasm), (owner, env.current_contract_address()));
+            .deploy_contract(
+                ContractExecutable::Wasm(wasm),
+                (owner, env.current_contract_address()),
+            );
         save(&env, &Key::Account(account.clone()), &true);
         account
     }
@@ -181,7 +184,14 @@ impl LoanDesk {
         }
         escrow(&env, &bidder, cash);
         let id = next_id(&env);
-        let bid = Bid { bidder, token, quantity, cash, fee, max_term };
+        let bid = Bid {
+            bidder,
+            token,
+            quantity,
+            cash,
+            fee,
+            max_term,
+        };
         save(&env, &Key::Bid(id), &bid);
         Ok(id)
     }
@@ -208,7 +218,13 @@ impl LoanDesk {
         }
         escrow(&env, &lender, principal);
         let id = next_id(&env);
-        let offer = Offer { lender, token, principal, repayment, term };
+        let offer = Offer {
+            lender,
+            token,
+            principal,
+            repayment,
+            term,
+        };
         save(&env, &Key::Offer(id), &offer);
         Ok(id)
     }
@@ -224,7 +240,11 @@ impl LoanDesk {
     /// Locks the collateral and pays the borrower in one transaction.
     pub fn open(env: Env, borrower: Address, offer_id: u64, bid_id: u64) -> Result<u64, Error> {
         borrower.require_auth();
-        if !env.storage().persistent().has(&Key::Account(borrower.clone())) {
+        if !env
+            .storage()
+            .persistent()
+            .has(&Key::Account(borrower.clone()))
+        {
             return Err(Error::NotOurAccount);
         }
         let offer: Offer = load(&env, &Key::Offer(offer_id))?;
@@ -274,7 +294,13 @@ impl LoanDesk {
             &(offer.principal - bid.fee),
         );
         pay(&env, &bid.bidder, bid.fee);
-        LoanOpened { loan_id, borrower, repayment: loan.repayment, due }.publish(&env);
+        LoanOpened {
+            loan_id,
+            borrower,
+            repayment: loan.repayment,
+            due,
+        }
+        .publish(&env);
         Ok(loan_id)
     }
 
@@ -317,10 +343,18 @@ impl LoanDesk {
         let delivered = held == 0
             || (approved(&env, &loan.token, &loan.bidder)
                 && matches!(
-                    LienClient::new(&env, &loan.borrower).try_seize(&loan.token, &loan.bidder, &held),
+                    LienClient::new(&env, &loan.borrower).try_seize(
+                        &loan.token,
+                        &loan.bidder,
+                        &held
+                    ),
                     Ok(Ok(()))
                 ));
-        loan.status = if delivered { Status::Settled } else { Status::AwaitingDelivery };
+        loan.status = if delivered {
+            Status::Settled
+        } else {
+            Status::AwaitingDelivery
+        };
         close(&env, loan_id, &loan, to_lender);
         pay(&env, &loan.lender, to_lender);
         pay(&env, &loan.borrower, proceeds - to_lender);
@@ -350,7 +384,11 @@ impl LoanDesk {
     /// Pays out cash that could not be delivered earlier.
     pub fn claim(env: Env, to: Address) -> Result<(), Error> {
         let key = Key::Owed(to.clone());
-        let amount: i128 = env.storage().persistent().get(&key).ok_or(Error::NothingOwed)?;
+        let amount: i128 = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(Error::NothingOwed)?;
         env.storage().persistent().remove(&key);
         TokenClient::new(&env, &cash_token(&env)).transfer(
             &env.current_contract_address(),
@@ -388,7 +426,10 @@ fn save<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, va
     env.storage().instance().extend_ttl(max / 2, max);
 }
 
-fn load<V: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key) -> Result<V, Error> {
+fn load<V: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(
+    env: &Env,
+    key: &Key,
+) -> Result<V, Error> {
     env.storage().persistent().get(key).ok_or(Error::NotFound)
 }
 
@@ -408,7 +449,12 @@ fn open_loan(env: &Env, loan_id: u64) -> Result<Loan, Error> {
 
 fn close(env: &Env, loan_id: u64, loan: &Loan, paid_to_lender: i128) {
     save(env, &Key::Loan(loan_id), loan);
-    LoanClosed { loan_id, status: loan.status, paid_to_lender }.publish(env);
+    LoanClosed {
+        loan_id,
+        status: loan.status,
+        paid_to_lender,
+    }
+    .publish(env);
 }
 
 /// Whether the asset's issuer currently lets `who` hold it.
@@ -431,7 +477,11 @@ fn release_missing(env: &Env, loan: &Loan) -> i128 {
 }
 
 fn escrow(env: &Env, from: &Address, amount: i128) {
-    TokenClient::new(env, &cash_token(env)).transfer(from, &env.current_contract_address(), &amount);
+    TokenClient::new(env, &cash_token(env)).transfer(
+        from,
+        &env.current_contract_address(),
+        &amount,
+    );
 }
 
 /// Sends cash, or records it for `claim` if the recipient cannot receive it.

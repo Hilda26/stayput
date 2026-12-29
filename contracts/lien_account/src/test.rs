@@ -33,13 +33,23 @@ fn setup() -> Setup {
     let admin = StellarAssetClient::new(&env, &token);
     admin.set_authorized(&account, &true);
     admin.mint(&account, &1000);
-    Setup { env, account, token, owner }
+    Setup {
+        env,
+        account,
+        token,
+        owner,
+    }
 }
 
 /// Runs the account's real `__check_auth` with a real owner signature.
-fn check(s: &Setup, contract: &Address, function: &str) -> Result<(), Result<Error, soroban_sdk::InvokeError>> {
+fn check(
+    s: &Setup,
+    contract: &Address,
+    function: &str,
+) -> Result<(), Result<Error, soroban_sdk::InvokeError>> {
     let payload = [1u8; 32];
-    let signature: Val = BytesN::from_array(&s.env, &s.owner.sign(&payload).to_bytes()).into_val(&s.env);
+    let signature: Val =
+        BytesN::from_array(&s.env, &s.owner.sign(&payload).to_bytes()).into_val(&s.env);
     let contexts = vec![
         &s.env,
         Context::Contract(ContractContext {
@@ -126,9 +136,28 @@ impl Setup {
     fn account_holder(&self) -> Address {
         let holder = self.env.register(
             LienAccount,
-            (BytesN::from_array(&self.env, &[2; 32]), Address::generate(&self.env)),
+            (
+                BytesN::from_array(&self.env, &[2; 32]),
+                Address::generate(&self.env),
+            ),
         );
         StellarAssetClient::new(&self.env, &self.token).set_authorized(&holder, &true);
         holder
     }
+}
+
+#[test]
+fn nothing_moves_without_the_desk_or_the_owner() {
+    let s = setup();
+    let account = LienAccountClient::new(&s.env, &s.account);
+    let other = s.account_holder();
+    account.place_lien(&s.token, &800);
+    // From here on, nobody signs anything.
+    s.env.set_auths(&[]);
+    assert!(account.try_place_lien(&s.token, &100).is_err());
+    assert!(account.try_release(&s.token, &800).is_err());
+    assert!(account.try_seize(&s.token, &other, &800).is_err());
+    assert!(account.try_withdraw(&s.token, &other, &100).is_err());
+    assert_eq!(account.lien(&s.token), 800);
+    assert_eq!(TokenClient::new(&s.env, &s.token).balance(&s.account), 1000);
 }
