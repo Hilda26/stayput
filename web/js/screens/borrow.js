@@ -1,7 +1,7 @@
 import { h, duration, number } from "../dom.js";
 import * as market from "../market.js";
 import { bidFor, choices, costOf, receives, yearlyRate } from "../terms.js";
-import { button, empty, figure, headline, line, panel } from "../ui.js";
+import { button, figure, headline, line, panel } from "../ui.js";
 import { checklist, isReady } from "./start.js";
 import { owed } from "./tickets.js";
 
@@ -26,7 +26,10 @@ function ticket(app) {
         h("p", {}, `A loan on offer locks ${number(needed)} TBILL and your account holds ${number(held)}.`));
     }
     return panel("No money on offer right now",
-      empty("Each loan uses up one offer and one buyer's bid. You can post your own, or wait for more.",
+      h("p", {}, "Each loan uses up one offer and one buyer's bid. This is testnet, so you can put up both yourself with free test money, then borrow."),
+      h("div", { class: "row" },
+        button("Put test money on offer",
+          () => app.run("Posting an offer and a bid. Approve each request in your wallet…", market.stockMarket)),
         button("Lend", () => app.go("lend"), "ghost")));
   }
   const offer = open.find((o) => o.id === chosen) ?? open[0];

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bidFor, choices, costOf, fits, receives, shortfall, toStroops } from "../web/js/terms.js";
+import { bidFor, choices, costOf, fits, loansLeft, receives, shortfall, toStroops } from "../web/js/terms.js";
 
 const DAY = 86_400;
 const offer = (over = {}) => ({ id: 1, principal: 720, repayment: 720.83, term: 7 * DAY, ...over });
@@ -59,4 +59,11 @@ test("money keeps all seven decimal places", () => {
   assert.equal(shortfall(720.83, 719.25), 1.58);
   assert.equal(shortfall(1.0000001, 1), 0.0000001);
   assert.equal(shortfall(5, 9), 0);
+});
+
+test("each loan left needs a bid of its own", () => {
+  const offers = [offer(), offer({ id: 2 }), offer({ id: 3 }), offer({ id: 4, term: DAY })];
+  assert.equal(loansLeft(offers, [bid(), bid({ id: 2 })], 7 * DAY), 2);
+  assert.equal(loansLeft(offers, [bid()], DAY), 1);
+  assert.equal(loansLeft(offers, [], 7 * DAY), 0);
 });

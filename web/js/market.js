@@ -7,6 +7,7 @@ import {
   trustline, u32, u64,
 } from "../../shared/stellar.mjs";
 import { ACCOUNT_SALT, accountAddress, exists, readDesk } from "./chain.js";
+import { BID, COLLATERAL, PRINCIPAL, WEEK_LOAN } from "../../shared/prices.mjs";
 import { reason } from "./reasons.js";
 import { testWallet } from "./testwallet.js";
 import { fits, fromStroops, shortfall, toStroops } from "./terms.js";
@@ -260,6 +261,17 @@ export const postBid = (quantity, cash, fee, maxTerm) => act("Standing bid poste
   call(config.desk, "post_bid", [
     addr(me), addr(config.bill.contract), amount(quantity), amount(cash), amount(fee), u64(BigInt(maxTerm)),
   ]));
+
+/** Puts up one week-long offer and one bid from the visitor's own wallet. */
+export async function stockMarket() {
+  const needed = PRINCIPAL + BID;
+  if ((await walletState()).cash < needed) await getCash(needed);
+  const offer = await postOffer(PRINCIPAL, WEEK_LOAN.repayment, WEEK_LOAN.term);
+  if (!offer.ok) return offer;
+  const bid = await postBid(COLLATERAL, BID, WEEK_LOAN.fee, WEEK_LOAN.term);
+  if (!bid.ok) return bid;
+  return { ok: true, message: "There is a loan to take now." };
+}
 
 export const cancelOffer = (id) => act("Offer withdrawn", call(config.desk, "cancel_offer", [u64(BigInt(id))]));
 export const cancelBid = (id) => act("Bid withdrawn", call(config.desk, "cancel_bid", [u64(BigInt(id))]));

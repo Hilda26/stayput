@@ -5,6 +5,10 @@
 //
 //   npm run seed           six offers and six bids
 //   npm run seed -- 7      seven times as many
+//   npm run seed -- 4 --if-low 15
+//                          only if fewer than 15 week-long loans are left
+//
+// GitHub runs the last form every few hours (.github/workflows/restock.yml).
 //
 // Each loan uses up one offer and one bid, so run it again to top up.
 import { readFileSync } from "node:fs";
@@ -16,6 +20,8 @@ import {
   send, server, trustline, u64,
 } from "../shared/stellar.mjs";
 import { BID, COLLATERAL, DAY_LOAN, PRINCIPAL, WEEK_LOAN } from "../shared/prices.mjs";
+import { readDesk } from "../web/js/chain.js";
+import { fromStroops, loansLeft } from "../web/js/terms.js";
 import { keyFromEnv } from "./env.mjs";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url));
@@ -31,6 +37,22 @@ const TERMS = [WEEK_LOAN, WEEK_LOAN, DAY_LOAN, DAY_LOAN, QUICK, QUICK];
 // buys well within that.
 const PER_HELPER = 5_000;
 const rounds = Number(process.argv[2] ?? 1);
+const threshold = process.argv.indexOf("--if-low");
+
+if (threshold > 0) {
+  const market = await readDesk(config.desk);
+  const ours = (list) => list.filter((entry) => entry.token === config.bill.contract);
+  const offers = ours(market.Offer).map((o) => ({
+    principal: fromStroops(o.principal), repayment: fromStroops(o.repayment), term: Number(o.term),
+  }));
+  const bids = ours(market.Bid).map((b) => ({
+    quantity: fromStroops(b.quantity), cash: fromStroops(b.cash), fee: fromStroops(b.fee), maxTerm: Number(b.max_term),
+  }));
+  const week = loansLeft(offers, bids, WEEK_LOAN.term);
+  const quick = loansLeft(offers, bids, QUICK.term);
+  console.log(`Loans left: ${week} week-long, ${quick} two-minute.`);
+  if (Math.min(week, quick) >= Number(process.argv[threshold + 1])) process.exit(0);
+}
 
 const lender = await keyFromEnv("LENDER_SECRET");
 const buyer = await keyFromEnv("BUYER_SECRET");

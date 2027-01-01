@@ -1,0 +1,28 @@
+# Keeps test money on the shared market, so that somebody trying the app finds a
+# loan. It needs no secrets: the script makes throwaway testnet accounts.
+name: restock
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      low:
+        description: Restock if fewer week-long loans than this are left
+        default: "15"
+permissions:
+  contents: read
+concurrency: restock
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run seed -- 4 --if-low "$LOW"
+        env:
+          LOW: ${{ inputs.low || '15' }}

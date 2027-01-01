@@ -51,3 +51,16 @@ export function choices(offers, bids, held = Infinity) {
   }
   return [...best.values()].map((b) => b.offer).sort((a, b) => b.term - a.term);
 }
+
+/** How many loans of one length the market can still make, each using its own bid. */
+export function loansLeft(offers, bids, term) {
+  const free = [...bids];
+  let count = 0;
+  for (const offer of offers) {
+    const bid = offer.term === term && bidFor(offer, free);
+    if (!bid) continue;
+    free.splice(free.indexOf(bid), 1);
+    count++;
+  }
+  return count;
+}

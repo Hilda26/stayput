@@ -176,8 +176,11 @@ npm run seed
 testnet does not archive them. Both keep their testnet keys in a local `.env`
 file, which is not committed.
 
-**If the app says no money is on offer:** each loan uses one offer and one bid.
-`npm run seed` refills the market, ours included, and needs no keys from us.
+**Keeping money on offer:** each loan uses one offer and one bid, so a scheduled
+GitHub job ([`restock.yml`](.github/workflows/restock.yml)) checks every few
+hours and posts more when fewer than 15 week-long loans are left. If the market
+is ever empty anyway, the **Borrow** screen offers to put up both from your own
+wallet with test money. Neither needs any key of ours.
 
 ## Checking it
 
