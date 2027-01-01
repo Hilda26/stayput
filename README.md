@@ -6,6 +6,8 @@ Built on Stellar with Soroban.
 
 **Live app: https://stayput-alpha.vercel.app** (Stellar testnet)
 
+**Demo video: https://youtu.be/_3yM1f-w5-A**
+
 **Judging it? No wallet needed.** Open the app, press **Try with a test wallet**,
 wait about half a minute, then **Borrow**. Transactions from the live market are
 in [`docs/live-market.md`](docs/live-market.md).
@@ -192,6 +194,15 @@ Runs complete loans, the attacks, a default, a buyer who tries to back out and a
 clawback on testnet, using its own throwaway contracts and test assets, and
 rewrites [`docs/testnet-run.md`](docs/testnet-run.md) with the hashes. It takes a
 few minutes.
+
+```sh
+npm run judge-path
+```
+
+Uses the live app in a real browser with no wallet: sets up, borrows, tries to
+get the locked tokens out and repays (needs Chrome). GitHub runs it too, and
+each [run](https://github.com/Hilda26/stayput/actions/workflows/judge-path.yml)
+shows the steps and keeps screenshots.
 
 ```sh
 npm run live-check

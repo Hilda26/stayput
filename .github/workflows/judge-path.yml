@@ -1,0 +1,33 @@
+# Uses the app in a real browser with no wallet: set up, borrow, try to get the
+# locked tokens out, repay. On a push it runs the code of that commit; started by
+# hand it runs against the live site. Screenshots are kept with each run.
+name: judge path
+on:
+  push:
+    branches: [main, checks]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Use the app
+        env:
+          SITE: ${{ github.event_name == 'push' && 'http://127.0.0.1:5173' || 'https://stayput-alpha.vercel.app' }}
+        run: |
+          npm start &
+          sleep 3
+          npm run judge-path
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: e2e/shots/

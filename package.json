@@ -10,6 +10,7 @@
     "deploy": "node scripts/deploy.mjs",
     "seed": "node scripts/seed.mjs",
     "live-check": "node scripts/live-check.mjs",
+    "judge-path": "node e2e/judge-path.mjs",
     "testnet-check": "node scripts/testnet-check.mjs web/wasm"
   },
   "engines": {
@@ -25,5 +26,8 @@
     "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
   }
 }
