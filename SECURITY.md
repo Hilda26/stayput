@@ -27,8 +27,10 @@ transactions in [`docs/testnet-run.md`](docs/testnet-run.md).
 - **The fund company (the asset's issuer).** It can freeze a borrower's account,
   and settlement then waits. It can claw tokens back, and that loan's lender
   bears the shortfall. These are the controls a regulated fund keeps.
-- **The borrower's wallet.** The app never sees the key. It shows the terms and
-  the wallet signs them.
+- **The borrower's wallet.** With Freighter the app never sees the key. It shows
+  the terms and the wallet signs them. The optional test wallet is different: its
+  key is made by the app and kept in the browser's storage, unprotected. It is
+  for trying the app on testnet and must never hold anything of value.
 - **Nobody for prices or upgrades.** There is no price oracle, and the loan desk
   has no admin and no upgrade function.
 

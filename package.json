@@ -9,6 +9,7 @@
     "build": "node scripts/build-site.mjs",
     "deploy": "node scripts/deploy.mjs",
     "seed": "node scripts/seed.mjs",
+    "live-check": "node scripts/live-check.mjs",
     "testnet-check": "node scripts/testnet-check.mjs web/wasm"
   },
   "engines": {

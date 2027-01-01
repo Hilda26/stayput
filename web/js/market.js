@@ -5,9 +5,10 @@ import {
   addr, authorise, bool, buyWithXlm, bytes, call, classic, contractCodes, fund,
   horizonAccount, i128, read, refusalCodes, registerOwner, replay, server, submit,
   trustline, u32, u64,
-} from "/shared/stellar.mjs";
+} from "../../shared/stellar.mjs";
 import { ACCOUNT_SALT, accountAddress, exists, readDesk } from "./chain.js";
 import { reason } from "./reasons.js";
+import { testWallet } from "./testwallet.js";
 import { fits, fromStroops, shortfall, toStroops } from "./terms.js";
 import { connectWallet, WalletError } from "./wallet.js";
 
@@ -27,16 +28,23 @@ export async function loadConfig() {
 
 export const address = () => me;
 
-/** Connects the wallet. Returns false if `ask` is false and nothing is allowed. */
-export async function connect({ ask }) {
-  const next = await connectWallet({ ask });
+export const isTestWallet = () => Boolean(wallet?.test);
+
+/**
+ * Connects the wallet, or with `test` a throwaway one kept in this browser.
+ * Returns false if `ask` is false and nothing is allowed.
+ */
+export async function connect({ ask, test = false }) {
+  // Reconnecting uses whichever kind was in use before.
+  const useTest = test || (!ask && localStorage.getItem("stayput.connected") === "test");
+  const next = useTest ? testWallet() : await connectWallet({ ask });
   if (!next) return false;
   wallet = next;
   me = wallet.publicKey();
   account = accountAddress(config.desk, me);
   registerOwner(account, wallet.signAuthorisation);
   saved = JSON.parse(localStorage.getItem(storeKey()) ?? "null") ?? { records: [], loanTx: {}, held: null };
-  localStorage.setItem("stayput.connected", "yes");
+  localStorage.setItem("stayput.connected", useTest ? "test" : "yes");
   return true;
 }
 
@@ -45,7 +53,7 @@ export function disconnect() {
   localStorage.removeItem("stayput.connected");
 }
 
-export const wasConnected = () => localStorage.getItem("stayput.connected") === "yes";
+export const wasConnected = () => localStorage.getItem("stayput.connected") !== null;
 
 const storeKey = () => `stayput.${config.desk}.${me}`;
 const save = () => localStorage.setItem(storeKey(), JSON.stringify(saved));

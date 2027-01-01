@@ -1,6 +1,6 @@
 // Reading the shared market straight from the ledger.
 import { Address, StrKey, hash, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { passphrase, retry, server } from "/shared/stellar.mjs";
+import { passphrase, retry, server } from "../../shared/stellar.mjs";
 
 /** The salt the app always uses, so a wallet has one account on any device. */
 export const ACCOUNT_SALT = new Uint8Array(32);

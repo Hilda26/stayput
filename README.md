@@ -6,6 +6,10 @@ Built on Stellar with Soroban.
 
 **Live app: https://stayput-alpha.vercel.app** (Stellar testnet)
 
+**Judging it? No wallet needed.** Open the app, press **Try with a test wallet**,
+wait about half a minute, then **Borrow**. Transactions from the live market are
+in [`docs/live-market.md`](docs/live-market.md).
+
 ## The problem
 
 You can't borrow against a regulated fund the usual way. A lending pool has to
@@ -64,6 +68,10 @@ lending collateral (RedStone sells price feeds; these are its figures).
 | Rate | Floating | Fixed when the loan opens |
 | Price of that | Shared liquidity | A lender and a buyer both lock cash |
 
+Liens on tokens are not new. Ethereum's ERC-7246 "encumber" records them inside
+the token, so the issuer has to build it in. Stayput puts the lien in the
+holder's account, and the token stays as it is.
+
 A price feed is also something to attack. The same report describes a February
 2026 exploit on a Stellar lending pool, where a thin market's price was pushed up
 a hundredfold and over $10M was borrowed against it.
@@ -93,9 +101,9 @@ allows a contract address as a holder is for that issuer to decide.
 
 ## How to run
 
-You need Node 22.12 or newer, an internet connection, and the
-[Freighter](https://varialwallet.com) browser wallet (now called Varial) set to
-**Testnet**.
+You need Node 22.12 or newer and an internet connection. To use your own wallet,
+also the [Freighter](https://varialwallet.com) browser wallet (now called Varial)
+set to **Testnet**.
 
 ```sh
 npm install && npm start
@@ -104,8 +112,9 @@ npm install && npm start
 No environment variables or keys are needed: the contracts are already deployed
 on testnet. (`PORT` changes the port from 5173.)
 
-Open http://localhost:5173 and connect your wallet. The app walks you through
-the rest: free test XLM, your Stayput account, and 1,000 test fund tokens. Then:
+Open http://localhost:5173 and connect your wallet, or press **Try with a test
+wallet**. The app walks you through the rest: free test XLM, your Stayput
+account, and 1,000 test fund tokens, one step at a time or all at once. Then:
 
 1. **Borrow.** Pick a length and take the loan. Your wallet signs it.
 2. **Try to get the locked tokens out.** Drag a yellow ball, or open **Break
@@ -181,8 +190,15 @@ clawback on testnet, using its own throwaway contracts and test assets, and
 rewrites [`docs/testnet-run.md`](docs/testnet-run.md) with the hashes. It takes a
 few minutes.
 
-To test the app's arithmetic, its choice of bid, its error messages and the
-local server (no network needed):
+```sh
+npm run live-check
+```
+
+Runs a week-long loan and a default on the deployed market, the one the live app
+uses, and rewrites [`docs/live-market.md`](docs/live-market.md).
+
+To test the app's arithmetic, its choice of bid, its two wallets, how it reads
+the ledger, its error messages and the local server (no network needed):
 
 ```sh
 npm test
@@ -202,12 +218,16 @@ contracts promise, and which test covers each promise, is in
 The `.wasm` files in `web/wasm/` are the contracts deployed on testnet, built by
 GitHub Actions and committed so deploying does not need a Rust toolchain. The
 source has since had a formatting and lint pass with no change in behaviour, so
-building it today gives different bytes.
+building it today gives different bytes. Commit
+[`5b5e3a0`](https://github.com/Hilda26/stayput/commit/5b5e3a0) builds exactly
+these files.
 
 ## What is real and what is not
 
 - **Real:** the contracts, the wallet signatures and every transaction, on
   Stellar testnet. The cash is Circle's testnet USDC.
+- **The test wallet** is a throwaway key the app makes and keeps in your
+  browser, so it can be tried without an extension. It works on testnet only.
 - **TBILL is a test fund of our own.** It is not a real fund, and anyone may
   join it once. It has the same issuer controls a regulated fund would use.
 - **The opening offers and bids are posted by us**, so a new borrower has

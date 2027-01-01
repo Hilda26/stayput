@@ -90,14 +90,16 @@ const app = {
     app.render();
   },
 
-  async connect({ ask = true } = {}) {
+  async connect({ ask = true, test = false } = {}) {
     try {
-      if (!(await market.connect({ ask }))) return;
+      if (!(await market.connect({ ask, test }))) return false;
       say("Reading the market…", "wait");
       await app.refresh();
       hush();
+      return true;
     } catch (error) {
       say(explain(error), "bad");
+      return false;
     }
   },
 
@@ -109,7 +111,8 @@ const app = {
     }
     busy = true;
     document.body.classList.add("busy");
-    say(pending, "wait");
+    // The test wallet signs by itself, so there is nothing to approve.
+    say(market.isTestWallet() && /wallet/i.test(pending) ? "Sending to the test network…" : pending, "wait");
     try {
       const result = await action();
       say(result.message, result.ok ? "good" : "bad", result);
@@ -158,7 +161,7 @@ function renderAccount() {
   }
   const id = app.data.me;
   account.replaceChildren(
-    h("span", { class: "chip" }, `${id.slice(0, 4)}…${id.slice(-4)} on testnet`),
+    h("span", { class: "chip" }, `${market.isTestWallet() ? "Test wallet " : ""}${id.slice(0, 4)}…${id.slice(-4)} on testnet`),
     h("button", {
       class: "btn ghost small",
       type: "button",

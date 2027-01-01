@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stayput: borrow against it, keep holding it</title>
+  <meta name="description" content="Borrow USDC against a tokenized fund while the tokens stay locked in your own account. Runs on Stellar testnet.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/fonts/unbounded/800.css">
   <link rel="stylesheet" href="/vendor/fonts/red-hat-display/500.css">
@@ -35,7 +36,24 @@
     <nav aria-label="Screens"></nav>
     <div id="account"></div>
   </header>
-  <main></main>
+  <main>
+    <div class="screen">
+      <div class="hero">
+        <h1>Borrow against it.<br>Keep holding it.</h1>
+        <div class="hero-side">
+          <p>A regulated fund only lets approved holders own it, so you can't hand it to a lender. Stayput lends you USDC while your tokens stay locked in your own account.</p>
+        </div>
+      </div>
+      <ol class="parts">
+        <li><h3>A buyer puts cash down</h3><p>Before any loan, someone locks USDC as a standing bid for the fund tokens.</p></li>
+        <li><h3>A lender puts cash down</h3><p>Someone else offers USDC against the same fund, with a fixed amount to repay.</p></li>
+        <li><h3>You borrow and keep holding</h3><p>The tokens stay in your own account, locked. Repay and they are free again.</p></li>
+      </ol>
+      <noscript>
+        <p>The app needs JavaScript. It runs on Stellar testnet, with Freighter or with a test wallet made in your browser. Code, contract IDs and transactions: <a href="https://github.com/Hilda26/stayput">github.com/Hilda26/stayput</a>.</p>
+      </noscript>
+    </div>
+  </main>
   <div id="toast" role="status" aria-live="polite"></div>
   <footer>Running on Stellar testnet. TBILL is a test fund and nothing here has real value.</footer>
 </body>

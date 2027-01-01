@@ -1,7 +1,7 @@
 // The user's own wallet (Freighter). The app never sees a secret key: the wallet
 // signs both transactions and the authorisations of the user's lien account.
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { passphrase } from "/shared/stellar.mjs";
+import { passphrase } from "../../shared/stellar.mjs";
 
 export class WalletError extends Error {}
 
@@ -20,7 +20,7 @@ export async function connectWallet({ ask }) {
   const present = await freighter()?.isConnected();
   if (!present?.isConnected) {
     if (!ask) return null;
-    throw new WalletError("Freighter (now called Varial) was not found. Install it from varialwallet.com, then reload.");
+    throw new WalletError("Freighter (now called Varial) was not found. Install it from varialwallet.com, then reload, or use a test wallet.");
   }
   if (!ask && !(await freighter().isAllowed()).isAllowed) return null;
   const { address } = answer(ask ? await freighter().requestAccess() : await freighter().getAddress());
